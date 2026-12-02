@@ -43,7 +43,8 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
 
     .controls {
         display: flex;
-        flex-flow: row nowrap;
+        /* when the buttons do not fit on one line, they wrap rather than running past the card */
+        flex-flow: row wrap;
         justify-content: flex-end;
         gap: 0.8rem;
         /* the left region renders nothing when there is nothing to say, so the controls
