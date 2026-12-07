@@ -1409,6 +1409,10 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   gap: 1.6rem;
 }
 
+.c10 .points {
+  overflow-wrap: anywhere;
+}
+
 .c10 .points .attempts-left {
   color: #B03808;
   font-weight: bold;

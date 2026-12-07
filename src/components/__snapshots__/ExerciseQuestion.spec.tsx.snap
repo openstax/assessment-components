@@ -431,6 +431,10 @@ exports[`ExerciseQuestion matches snapshot 1`] = `
   gap: 1.6rem;
 }
 
+.c5 .points {
+  overflow-wrap: anywhere;
+}
+
 .c5 .points .attempts-left {
   color: #B03808;
   font-weight: bold;
