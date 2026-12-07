@@ -260,6 +260,10 @@ Array [
   gap: 1.6rem;
 }
 
+.c0 .points {
+  overflow-wrap: anywhere;
+}
+
 .c0 .points .attempts-left {
   color: #B03808;
   font-weight: bold;

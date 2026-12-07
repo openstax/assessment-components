@@ -3385,6 +3385,10 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
   gap: 1.6rem;
 }
 
+.c13 .points {
+  overflow-wrap: anywhere;
+}
+
 .c13 .points .attempts-left {
   color: #B03808;
   font-weight: bold;

@@ -35,6 +35,11 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
     }
 
     .points {
+        /* a long unbroken word in a grader's feedback would otherwise set this region's
+           minimum width and push the controls past the card. \`anywhere\`, unlike
+           \`break-word\`, lowers that minimum width too. */
+        overflow-wrap: anywhere;
+
         .attempts-left {
           color: #B03808;
           font-weight: bold;
