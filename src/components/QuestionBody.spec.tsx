@@ -93,6 +93,40 @@ describe('QuestionBody', () => {
     expect(message.props.role).toEqual('alert');
   });
 
+  describe('when a multiple choice question is completed', () => {
+    it('keeps focus on the chosen radio and announces the result once', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const render = (state: React.ComponentProps<typeof QuestionBody>['state']) => act(() => {
+        ReactDOM.render(
+          <QuestionBody question={multipleChoice} state={state} onAnswerChange={() => undefined} />,
+          container
+        );
+      });
+
+      render({ is_completed: false, canAnswer: true, answer_id: '1' });
+      const chosen = container.querySelector<HTMLInputElement>('input[type="radio"]') as HTMLInputElement;
+      chosen.focus();
+      expect(document.activeElement).toBe(chosen);
+
+      render({
+        is_completed: true, canAnswer: false, answer_id: '1', incorrectAnswerId: '1', correct_answer_id: '2',
+      });
+
+      expect(document.activeElement).toBe(chosen);
+      container.querySelectorAll('input[type="radio"]').forEach(radio => {
+        expect(radio.hasAttribute('disabled')).toBe(false);
+        expect(radio.getAttribute('aria-disabled')).toBe('true');
+      });
+      const status = container.querySelectorAll('[role="status"]');
+      expect(status).toHaveLength(1);
+      expect(status[0].textContent).toBe('Choice A is incorrect. The correct answer is Choice B.');
+
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    });
+  });
+
   describe('character limit', () => {
     const renderWithEffects = (element: Parameters<typeof renderer.create>[0]) => {
       let tree = undefined as renderer.ReactTestRenderer | undefined;
