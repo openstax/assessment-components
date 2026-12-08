@@ -68,6 +68,8 @@ const StatusAnnouncement = styled.div`
 
 type LimitState = 'under' | 'reached' | 'over';
 
+const NON_BREAKING_SPACE = '\u00A0';
+
 const LIMIT_ANNOUNCEMENTS = {
   reached: 'Character limit reached',
   over: 'Character limit exceeded',
@@ -300,16 +302,21 @@ const FreeResponseBody = React.forwardRef((
   // Announced when the limit is reached or passed and when a draft is saved, not on every keystroke.
   // The region is rendered empty from the first paint, which screen readers need to announce changes to it.
   const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
-  const [announcement, setAnnouncement] = React.useState('');
+  const [announcement, setAnnouncement] = React.useState({ message: '', repeated: false });
+  // Saves in the same minute give the same message. A trailing non-breaking space, added on every
+  // other repeat, changes the region's content so a screen reader announces it again.
+  const announce = (message: string) => setAnnouncement(({ message: last, repeated }) =>
+    ({ message, repeated: message !== '' && message === last ? !repeated : false }));
   const previousStatus = React.useRef({ limitState, draftTimestamp });
   React.useEffect(() => {
     const before = previousStatus.current;
     previousStatus.current = { limitState, draftTimestamp };
     if (limitState !== before.limitState) {
-      setAnnouncement(limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState]);
+      announce(limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState]);
     } else if (draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
-      setAnnouncement(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
+      announce(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [limitState, draftTimestamp]);
 
   const { onStatusChange } = props;
@@ -413,7 +420,7 @@ const FreeResponseBody = React.forwardRef((
 
   const infoRow = !previewMode && (
     <InfoRow hasChildren={!!responseStatus}>
-      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{announcement}</StatusAnnouncement>
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{announcement.message + (announcement.repeated ? NON_BREAKING_SPACE : '')}</StatusAnnouncement>
       {responseStatus &&<div><span className="last-submitted">{responseStatus}</span></div>}
       <div id={countId}>
         {characterCount >= characterLimit && <span className="character-limit-error-info">Character limit reached</span>}
