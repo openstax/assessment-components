@@ -402,6 +402,13 @@ describe('QuestionBody', () => {
         }),
         region: () => container.querySelector('[role="status"]'),
         text: () => container.querySelector('[role="status"]')?.textContent,
+        // changes to the region that a screen reader would see, since the last call
+        changes: (() => {
+          const region = container.querySelector('[role="status"]') as Element;
+          const observer = new MutationObserver(() => undefined);
+          observer.observe(region, { childList: true, characterData: true, subtree: true });
+          return () => observer.takeRecords().length;
+        })(),
         cleanup: () => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); },
       };
     };
@@ -413,47 +420,63 @@ describe('QuestionBody', () => {
       page.cleanup();
     });
 
-    it('does not announce typing below the limit', () => {
-      const page = mount();
-      page.render({ free_response: 'abc' });
-      page.render({ free_response: 'abcd' });
-      page.render({ free_response: '123456789' });
-      expect(page.text()).toBe('');
-      page.cleanup();
-    });
+    describe('the character limit', () => {
+      it('does not announce typing below the limit', () => {
+        const page = mount();
+        page.edit();
+        page.render({ free_response: 'abc' });
+        page.render({ free_response: 'abcd' });
+        page.render({ free_response: '123456789' });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
 
-    it('announces when the limit is reached', () => {
-      const page = mount({ free_response: '123456789' });
-      page.render({ free_response: '1234567890' });
-      expect(page.text()).toBe('Character limit reached');
-      page.cleanup();
-    });
+      it('announces when the limit is reached', () => {
+        const page = mount({ free_response: '123456789' });
+        page.edit();
+        page.render({ free_response: '1234567890' });
+        expect(page.text()).toBe('Character limit reached');
+        page.cleanup();
+      });
 
-    it('announces when the limit is passed, including by a paste that skips past it', () => {
-      const page = mount({ free_response: '12345' });
-      page.render({ free_response: '12345678901234' });
-      expect(page.text()).toBe('Character limit exceeded');
-      page.cleanup();
-    });
+      it('announces when the limit is passed, including by a paste that skips past it', () => {
+        const page = mount({ free_response: '12345' });
+        page.edit();
+        page.render({ free_response: '12345678901234' });
+        expect(page.text()).toBe('Character limit exceeded');
+        page.cleanup();
+      });
 
-    it('does not repeat the announcement while typing continues over the limit', () => {
-      const page = mount({ free_response: '123456789' });
-      page.render({ free_response: '12345678901' });
-      const region = page.region();
-      page.render({ free_response: '123456789012' });
-      page.render({ free_response: '1234567890123' });
-      expect(page.text()).toBe('Character limit exceeded');
-      expect(page.region()).toBe(region);
-      page.cleanup();
-    });
+      it('does not announce again while typing continues over the limit', () => {
+        const page = mount({ free_response: '123456789' });
+        page.edit();
+        page.render({ free_response: '12345678901' });
+        const region = page.region();
+        page.changes();
+        page.render({ free_response: '123456789012' });
+        page.render({ free_response: '1234567890123' });
+        expect(page.changes()).toBe(0);
+        expect(page.text()).toBe('Character limit exceeded');
+        expect(page.region()).toBe(region);
+        page.cleanup();
+      });
 
-    it('clears the announcement when the response is back under the limit, so it can be announced again', () => {
-      const page = mount({ free_response: '12345678901' });
-      page.render({ free_response: '12345' });
-      expect(page.text()).toBe('');
-      page.render({ free_response: '12345678901' });
-      expect(page.text()).toBe('Character limit exceeded');
-      page.cleanup();
+      it('clears when the response is back under the limit, so it can be announced again', () => {
+        const page = mount({ free_response: '12345678901' });
+        page.edit();
+        page.render({ free_response: '12345' });
+        expect(page.text()).toBe('');
+        page.render({ free_response: '12345678901' });
+        expect(page.text()).toBe('Character limit exceeded');
+        page.cleanup();
+      });
+
+      it('says nothing about a response that is already over the limit when the page loads', () => {
+        const page = mount({ free_response: '12345678901' });
+        page.render({ free_response: '123456789012' });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
     });
 
     describe('for an autosaved draft of a submitted response', () => {
@@ -463,29 +486,25 @@ describe('QuestionBody', () => {
         const page = mount(submitted);
         page.edit();
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
-        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
 
-      // The time is shown to the minute, so these saves are worded the same. A screen reader
-      // announces a live region only when its content changes.
-      it('announces every save in the same minute, though they are worded the same', () => {
+      // The spoken time includes seconds, so saves in the same minute are not worded the same.
+      // A screen reader announces a live region only when its content changes.
+      it('announces every save, including saves in the same minute', () => {
         const page = mount(submitted);
         page.edit();
         page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:00.000Z' });
-        const region = page.region() as Element;
-        const observer = new MutationObserver(() => undefined);
-        observer.observe(region, { childList: true, characterData: true, subtree: true });
+        page.changes();
 
         page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:20.000Z' });
-        expect(observer.takeRecords().length).toBeGreaterThan(0);
-        expect(page.text()?.trim()).toContain('Draft last saved');
+        expect(page.changes()).toBeGreaterThan(0);
+        expect(page.text()).toContain('Draft saved at');
 
         page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:40.000Z' });
-        expect(observer.takeRecords().length).toBeGreaterThan(0);
-        expect(page.text()?.trim()).toContain('Draft last saved');
-
-        observer.disconnect();
+        expect(page.changes()).toBeGreaterThan(0);
+        expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
 
@@ -494,7 +513,7 @@ describe('QuestionBody', () => {
         page.edit();
         page.render({ ...submitted, free_response: '12345678901', draftTimestamp: FIRST_DRAFT });
         expect(page.text()).toContain('Character limit exceeded');
-        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
 
@@ -502,19 +521,8 @@ describe('QuestionBody', () => {
         const page = mount({ ...submitted, free_response: '12345678901' });
         page.edit();
         page.render({ ...submitted, free_response: 'an answer', draftTimestamp: FIRST_DRAFT });
-        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).toContain('Draft saved at');
         expect(page.text()).not.toContain('Character limit');
-        page.cleanup();
-      });
-
-      it('announces each save, not only the first', () => {
-        const page = mount(submitted);
-        page.edit();
-        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
-        const first = page.text();
-        page.render({ ...submitted, draftTimestamp: SECOND_DRAFT });
-        expect(page.text()).toContain('Draft last saved');
-        expect(page.text()).not.toBe(first);
         page.cleanup();
       });
 
@@ -533,37 +541,39 @@ describe('QuestionBody', () => {
         page.cleanup();
       });
 
+      it('does not announce the earlier draft when the learner starts typing', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        page.edit();
+        page.render({ ...submitted, free_response: 'an ans', draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
+
       it('announces the first save after the learner types, once an earlier draft has loaded', () => {
         const page = mount(submitted);
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
         page.edit();
-        page.render({ ...submitted, free_response: 'an answer!', draftTimestamp: SECOND_DRAFT });
-        expect(page.text()).toContain('Draft last saved');
+        page.render({ ...submitted, free_response: 'an ans', draftTimestamp: SECOND_DRAFT });
+        expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
 
-      // A host can give the same component another question. What was typed, announced or saved for
-      // the first must not carry over.
+      // A host can give the same component another question. What was typed or saved for the
+      // first must not carry over.
       it('starts over when the component is given another question', () => {
         const second = { ...freeResponse, id: '2' };
         const page = mount(submitted);
         page.edit();
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
-        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).toContain('Draft saved at');
 
         page.render({ ...submitted, free_response: 'other', draftTimestamp: SECOND_DRAFT }, second);
         expect(page.text()).toBe('');
 
         page.edit();
         page.render({ ...submitted, free_response: 'other!', draftTimestamp: '2024-10-03T12:00:00.000Z' }, second);
-        expect(page.text()).toContain('Draft last saved');
-        page.cleanup();
-      });
-
-      it('does not announce typing between saves', () => {
-        const page = mount({ ...submitted, draftTimestamp: FIRST_DRAFT });
-        page.render({ ...submitted, free_response: 'an ans', draftTimestamp: FIRST_DRAFT });
-        expect(page.text()).toBe('');
+        expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
     });
