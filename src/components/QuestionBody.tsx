@@ -307,7 +307,7 @@ const FreeResponseBody = React.forwardRef((
   // that state does. It stays empty until the learner types in this question, so a response or draft that
   // loads with the page is not announced as news.
   const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
-  const [typed, setTyped] = React.useState<{ questionId: ID; textThen?: string; draftTimestampThen?: string | number }>();
+  const [typed, setTyped] = React.useState<{ questionId: ID; textThen?: string; edited?: boolean; draftTimestampThen?: string | number }>();
   // Another question starts over, and does not come back if the learner returns to this one.
   // Setting state while rendering re-renders at once, before anything is shown.
   if (typed !== undefined && typed.questionId !== question.id) { setTyped(undefined); }
@@ -315,7 +315,9 @@ const FreeResponseBody = React.forwardRef((
   const savedSinceTyping = typedHere !== undefined && draftTimestamp !== undefined
     && draftTimestamp !== typedHere.draftTimestampThen;
   // The host may apply the first edit a render after it is noted, so the limit is news only once the text differs.
-  const textChanged = typedHere !== undefined && free_response !== typedHere.textThen;
+  // Once it has, it stays so, even if the learner retypes the original text.
+  const textChanged = typedHere !== undefined && (typedHere.edited || free_response !== typedHere.textThen);
+  if (typedHere !== undefined && textChanged && !typedHere.edited) { setTyped({ ...typedHere, edited: true }); }
   const announcement = typedHere === undefined ? '' : [
     !textChanged || limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState],
     savedSinceTyping && draftTimestamp !== undefined ? `Draft saved at ${spokenTime(draftTimestamp)}` : '',

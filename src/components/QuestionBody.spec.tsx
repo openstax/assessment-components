@@ -482,6 +482,16 @@ describe('QuestionBody', () => {
         page.cleanup();
       });
 
+      it('announces the limit when an edited response returns to its loaded text', () => {
+        const page = mount({ free_response: '1234567890' });
+        page.edit();
+        page.render({ free_response: '123456789' });
+        expect(page.text()).toBe('');
+        page.render({ free_response: '1234567890' });
+        expect(page.text()).toBe('Character limit reached');
+        page.cleanup();
+      });
+
       it('announces a loaded response that an edit has changed but left over the limit', () => {
         const page = mount({ free_response: '12345678901' });
         page.edit();
