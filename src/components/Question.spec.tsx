@@ -132,6 +132,26 @@ describe('Question', () => {
     });
   });
 
+  describe('selectable answer styling', () => {
+    // jsdom cannot evaluate :not() against live state, so the rule is checked as written.
+    it('applies the pointer and hover style only to radios that are neither disabled nor aria-disabled', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      act(() => { ReactDOM.render(<Question {...props} />, container); });
+
+      const selectors = Array.from(document.styleSheets)
+        .flatMap(sheet => Array.from(sheet.cssRules) as CSSStyleRule[])
+        .filter(rule => rule.style?.getPropertyValue('cursor') === 'pointer')
+        .map(rule => rule.selectorText);
+
+      expect(selectors.join(' | '))
+        .toContain('.answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label');
+
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    });
+  });
+
   it('renders exercise uid', () => {
     expect(sectionText(render({ exercise_uid: '1@1' }), 'exercise-uid')).toBe('1@1');
     expect(sectionText(render(), 'exercise-uid')).toBeUndefined();
