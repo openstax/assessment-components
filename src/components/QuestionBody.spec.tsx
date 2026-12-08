@@ -401,12 +401,15 @@ describe('QuestionBody', () => {
           Simulate.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'typed' } } as never);
         }),
         region: () => container.querySelector('[role="status"]'),
-        text: () => container.querySelector('[role="status"]')?.textContent,
-        // changes to the region that a screen reader would see, since the last call
+        // the limit region comes first, the draft region second
+        limitText: () => container.querySelectorAll('[role="status"]')[0]?.textContent,
+        draftText: () => container.querySelectorAll('[role="status"]')[1]?.textContent,
+        text: () => Array.from(container.querySelectorAll('[role="status"]')).map(r => r.textContent).filter(Boolean).join('. '),
+        // changes to the regions that a screen reader would see, since the last call
         changes: (() => {
-          const region = container.querySelector('[role="status"]') as Element;
           const observer = new MutationObserver(() => undefined);
-          observer.observe(region, { childList: true, characterData: true, subtree: true });
+          container.querySelectorAll('[role="status"]').forEach(region =>
+            observer.observe(region, { childList: true, characterData: true, subtree: true }));
           return () => observer.takeRecords().length;
         })(),
         cleanup: () => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); },
@@ -510,6 +513,24 @@ describe('QuestionBody', () => {
 
     describe('for an autosaved draft of a submitted response', () => {
       const submitted = { is_completed: true, canAnswer: true, free_response: 'an answer' };
+
+      it('does not repeat the limit message when a draft is saved, or the draft message when the limit changes', () => {
+        const over = { ...submitted, free_response: '12345678901' };
+        const page = mount(over);
+        page.edit();
+        page.render({ ...over, free_response: '123456789012' });
+        expect(page.limitText()).toBe('Character limit exceeded');
+        page.changes();
+        page.render({ ...over, free_response: '123456789012', draftTimestamp: FIRST_DRAFT });
+        expect(page.draftText()).toContain('Draft saved at');
+        expect(page.limitText()).toBe('Character limit exceeded');
+        expect(page.changes()).toBe(1);
+        page.render({ ...over, free_response: '12345', draftTimestamp: FIRST_DRAFT });
+        expect(page.limitText()).toBe('');
+        expect(page.draftText()).toContain('Draft saved at');
+        expect(page.changes()).toBe(1);
+        page.cleanup();
+      });
 
       it('announces when a draft is saved', () => {
         const page = mount(submitted);
@@ -658,7 +679,7 @@ describe('QuestionBody', () => {
     // A multiple of the element's own font size scales with it.
     it('sets line heights relative to the text, so they scale with the text size', () => {
       expect(infoRow()).toHaveStyleRule('line-height', '1.15');
-      expect(infoRow()).not.toHaveStyleRule('line-height', expect.stringMatching(/(px|rem)$/), { modifier: 'div > span' });
+      expect(infoRow()).not.toHaveStyleRule('line-height', expect.stringMatching(/(px|rem)$/), { modifier: 'div > span + span' });
     });
 
     it('sets the smaller text size on the row, so the lines in it are measured against that size', () => {

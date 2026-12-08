@@ -301,11 +301,8 @@ const FreeResponseBody = React.forwardRef((
   const isEmpty = (free_response || '').trim().length === 0;
   const canSubmit = !isOverCharacterLimit && !isEmpty;
 
-  // Announced when the limit is reached or passed, and when a draft is saved, not on every keystroke.
-  // The region is on the page from the first render, empty, which screen readers need to announce later
-  // changes to it. Its text depends only on the current state, so it changes, and is announced, only when
-  // that state does. It stays empty until the learner types in this question, so a response or draft that
-  // loads with the page is not announced as news.
+  // Two regions, so a change to one does not repeat the other. Each is on the page empty from the first render,
+  // and its text follows the current state. Both stay empty until the learner types in this question.
   const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
   const [typed, setTyped] = React.useState<{ questionId: ID; textThen?: string; edited?: boolean; draftTimestampThen?: string | number }>();
   // Another question starts over, and does not come back if the learner returns to this one.
@@ -318,10 +315,10 @@ const FreeResponseBody = React.forwardRef((
   // Once it has, it stays so, even if the learner retypes the original text.
   const textChanged = typedHere !== undefined && (typedHere.edited || free_response !== typedHere.textThen);
   if (typedHere !== undefined && textChanged && !typedHere.edited) { setTyped({ ...typedHere, edited: true }); }
-  const announcement = typedHere === undefined ? '' : [
-    !textChanged || limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState],
-    savedSinceTyping && draftTimestamp !== undefined ? `Draft saved at ${spokenTime(draftTimestamp)}` : '',
-  ].filter(Boolean).join('. ');
+  const limitAnnouncement = textChanged && limitState !== 'under' ? LIMIT_ANNOUNCEMENTS[limitState] : '';
+  const draftAnnouncement = savedSinceTyping && draftTimestamp !== undefined
+    ? `Draft saved at ${spokenTime(draftTimestamp)}`
+    : '';
 
   const { onStatusChange } = props;
   React.useLayoutEffect(() => {
@@ -425,8 +422,9 @@ const FreeResponseBody = React.forwardRef((
 
   const infoRow = !previewMode && (
     <InfoRow hasChildren={!!responseStatus}>
-      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{announcement}</StatusAnnouncement>
-      {responseStatus &&<div><span className="last-submitted">{responseStatus}</span></div>}
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{limitAnnouncement}</StatusAnnouncement>
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{draftAnnouncement}</StatusAnnouncement>
+      {responseStatus && <div><span className="last-submitted">{responseStatus}</span></div>}
       <div id={countId}>
         {characterCount >= characterLimit && <span className="character-limit-error-info">Character limit reached</span>}
         <span> Remaining characters: <span className={isOverCharacterLimit ? 'characters-remaining-negative' : undefined}>{remainingCharacters}</span></span>
