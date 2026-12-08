@@ -380,11 +380,11 @@ describe('QuestionBody', () => {
     const mount = (initial: Partial<State> = {}) => {
       const container = document.createElement('div');
       document.body.appendChild(container);
-      const render = (state: Partial<State>) => {
+      const render = (state: Partial<State>, question = freeResponse) => {
         act(() => {
           ReactDOM.render(
             <QuestionBody
-              question={freeResponse}
+              question={question}
               state={{ is_completed: false, canAnswer: true, free_response: '', ...state }}
               characterLimitByResponseSize={{ default: 10 }}
               onAnswerChange={() => undefined}
@@ -538,6 +538,24 @@ describe('QuestionBody', () => {
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
         page.edit();
         page.render({ ...submitted, free_response: 'an answer!', draftTimestamp: SECOND_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
+        page.cleanup();
+      });
+
+      // A host can give the same component another question. What was typed, announced or saved for
+      // the first must not carry over.
+      it('starts over when the component is given another question', () => {
+        const second = { ...freeResponse, id: '2' };
+        const page = mount(submitted);
+        page.edit();
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
+
+        page.render({ ...submitted, free_response: 'other', draftTimestamp: SECOND_DRAFT }, second);
+        expect(page.text()).toBe('');
+
+        page.edit();
+        page.render({ ...submitted, free_response: 'other!', draftTimestamp: '2024-10-03T12:00:00.000Z' }, second);
         expect(page.text()).toContain('Draft last saved');
         page.cleanup();
       });
