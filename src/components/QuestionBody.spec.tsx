@@ -462,6 +462,27 @@ describe('QuestionBody', () => {
         page.cleanup();
       });
 
+      // The time is shown to the minute, so these saves are worded the same. A screen reader
+      // announces a live region only when its content changes.
+      it('announces every save in the same minute, though they are worded the same', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:00.000Z' });
+        const region = page.region() as Element;
+        const observer = new MutationObserver(() => undefined);
+        observer.observe(region, { childList: true, characterData: true, subtree: true });
+
+        page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:20.000Z' });
+        expect(observer.takeRecords().length).toBeGreaterThan(0);
+        expect(page.text()?.trim()).toContain('Draft last saved');
+
+        page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:40.000Z' });
+        expect(observer.takeRecords().length).toBeGreaterThan(0);
+        expect(page.text()?.trim()).toContain('Draft last saved');
+
+        observer.disconnect();
+        page.cleanup();
+      });
+
       it('announces each save, not only the first', () => {
         const page = mount(submitted);
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
