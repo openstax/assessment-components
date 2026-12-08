@@ -1,7 +1,7 @@
 import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import ReactDOM from 'react-dom';
-import { act } from 'react-dom/test-utils';
+import { act, Simulate } from 'react-dom/test-utils';
 import { QuestionBody } from './QuestionBody';
 import { ExerciseQuestionData } from '../types';
 import { colors } from '../theme';
@@ -396,6 +396,10 @@ describe('QuestionBody', () => {
       render(initial);
       return {
         render,
+        // the learner types in the box; the test then passes the new state in through `render`
+        edit: () => act(() => {
+          Simulate.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'typed' } } as never);
+        }),
         region: () => container.querySelector('[role="status"]'),
         text: () => container.querySelector('[role="status"]')?.textContent,
         cleanup: () => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); },
@@ -457,6 +461,7 @@ describe('QuestionBody', () => {
 
       it('announces when a draft is saved', () => {
         const page = mount(submitted);
+        page.edit();
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
         expect(page.text()).toContain('Draft last saved');
         page.cleanup();
@@ -466,6 +471,7 @@ describe('QuestionBody', () => {
       // announces a live region only when its content changes.
       it('announces every save in the same minute, though they are worded the same', () => {
         const page = mount(submitted);
+        page.edit();
         page.render({ ...submitted, draftTimestamp: '2024-10-03T10:55:00.000Z' });
         const region = page.region() as Element;
         const observer = new MutationObserver(() => undefined);
@@ -485,6 +491,7 @@ describe('QuestionBody', () => {
 
       it('announces a save and passing the limit when both happen in the same update', () => {
         const page = mount(submitted);
+        page.edit();
         page.render({ ...submitted, free_response: '12345678901', draftTimestamp: FIRST_DRAFT });
         expect(page.text()).toContain('Character limit exceeded');
         expect(page.text()).toContain('Draft last saved');
@@ -493,6 +500,7 @@ describe('QuestionBody', () => {
 
       it('announces a save that comes with the response going back under the limit', () => {
         const page = mount({ ...submitted, free_response: '12345678901' });
+        page.edit();
         page.render({ ...submitted, free_response: 'an answer', draftTimestamp: FIRST_DRAFT });
         expect(page.text()).toContain('Draft last saved');
         expect(page.text()).not.toContain('Character limit');
@@ -501,6 +509,7 @@ describe('QuestionBody', () => {
 
       it('announces each save, not only the first', () => {
         const page = mount(submitted);
+        page.edit();
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
         const first = page.text();
         page.render({ ...submitted, draftTimestamp: SECOND_DRAFT });
@@ -512,6 +521,24 @@ describe('QuestionBody', () => {
       it('says nothing for a draft that was already there when the page loaded', () => {
         const page = mount({ ...submitted, draftTimestamp: FIRST_DRAFT });
         expect(page.text()).toBe('');
+        page.cleanup();
+      });
+
+      // The host may load the saved draft after the page has rendered. It looks the same as a new
+      // save, but nothing was saved just now.
+      it('says nothing for a saved draft that loads after the page, before the learner has typed', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
+
+      it('announces the first save after the learner types, once an earlier draft has loaded', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        page.edit();
+        page.render({ ...submitted, free_response: 'an answer!', draftTimestamp: SECOND_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
         page.cleanup();
       });
 
