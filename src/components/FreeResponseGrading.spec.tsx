@@ -33,7 +33,7 @@ describe('FreeResponseGrading', () => {
     renderer.act(() => { commentInput(tree).props.onChange({ target: { value } }); });
 
   describe('its width', () => {
-    // A fixed 300px minimum is wider than a 320px screen, which cuts the panel off at 400% zoom.
+    // The panel must fit a 320px-wide screen, which is 400% zoom on a 1280px window.
     it('never asks for more room than its container has', () => {
       const tree = render();
       const panel = findNode(tree.toJSON() as never, node => node.type === 'div' && node.props.className?.length > 0);

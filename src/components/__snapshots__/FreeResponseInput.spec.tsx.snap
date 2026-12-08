@@ -175,6 +175,14 @@ Array [
           
         </div>
         <div
+          aria-atomic="true"
+          aria-live="polite"
+          className="c6"
+          role="status"
+        >
+          
+        </div>
+        <div
           id="free-response-count-1"
         >
           <span>
