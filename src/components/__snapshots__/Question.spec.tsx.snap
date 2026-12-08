@@ -200,18 +200,18 @@ exports[`Question matches snapshot 1`] = `
   width: 1px;
 }
 
+.c0.openstax-question:not(.openstax-question-preview) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: #026AA1;
+}
+
 .c0.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label .answer-letter-wrapper::before,
 .c0.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label:hover .answer-letter-wrapper::before {
   color: #fff;
   border-color: #026AA1;
   background-color: #026AA1;
-}
-
-.c0.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
-  outline-style: solid;
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #026AA1;
 }
 
 .c0.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-selected .answer-label .answer-letter-wrapper::before,
@@ -373,7 +373,7 @@ exports[`Question matches snapshot 1`] = `
           className="c3 answers-result-live"
           role="status"
         >
-          Incorrect.
+          
         </div>
         <div
           className="openstax-answer"

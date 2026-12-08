@@ -318,6 +318,22 @@ describe('AnswersTable', () => {
       expect(resultMessage(choices, 'zzz', 'qqq')).toBe('Incorrect.');
     });
 
+    it.each(['', 0, null, undefined])('announces nothing for the unset value %p', (unset) => {
+      const ids = [{ id: 1 }, { id: 2 }];
+      expect(resultMessage(ids, unset as never, unset as never, unset as never)).toBe('');
+      // a successful submission is not reported as incorrect
+      expect(resultMessage(ids, 2, unset as never)).toBe('Choice B is correct.');
+    });
+
+    it('names the selected answer as incorrect when only the correct answer is known', () => {
+      expect(resultMessage(choices, 'c', undefined, 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+      expect(resultMessage(choices, 'c', undefined, 'c')).toBe('Choice C is correct.');
+    });
+
+    it('matches ids across string and number', () => {
+      expect(resultMessage([{ id: 1 }, { id: 2 }], '2', '1')).toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
     it('renders one empty polite status region before there is a result', () => {
       const live = region();
       expect(live?.props.role).toBe('status');
@@ -352,9 +368,9 @@ describe('AnswersTable', () => {
     });
 
     it('names no choice beyond the alphabet', () => {
-      const many = Array.from({ length: 27 }, (_, i) => ({ id: i }));
-      expect(resultMessage(many, 26)).toBe('');
-      expect(resultMessage(many, 26, 0)).toBe('Choice A is incorrect.');
+      const many = Array.from({ length: 27 }, (_, i) => ({ id: i + 1 }));
+      expect(resultMessage(many, 27)).toBe('');
+      expect(resultMessage(many, 27, 1)).toBe('Choice A is incorrect.');
     });
 
     it('is not rendered for non-student types', () => {
@@ -370,6 +386,27 @@ describe('AnswersTable', () => {
     it('is not rendered in preview mode or when answers are not labelled', () => {
       expect(region({ previewMode: true })).toBeUndefined();
       expect(region({ labelAnswers: false })).toBeUndefined();
+    });
+  });
+
+  describe('radios after the correct answer is revealed', () => {
+    const inputs = (overrides: Partial<AnswersTableProps>) => findAllNodes(
+      renderer.create(<AnswersTable {...props} {...overrides} />).toJSON(), n => n.type === 'input'
+    );
+    const completed = { answer_id: '1', incorrectAnswerId: '1', correct_answer_id: '2', hasCorrectAnswer: true };
+
+    it('stay focusable when completion turns choices off', () => {
+      inputs({ ...completed, choicesEnabled: false }).forEach(input => {
+        expect(input.props.disabled).toBe(false);
+        expect(input.props['aria-disabled']).toBe(true);
+      });
+    });
+
+    it('stay disabled in preview mode', () => {
+      inputs({ ...completed, choicesEnabled: false, previewMode: true }).forEach(input => {
+        expect(input.props.disabled).toBe(true);
+        expect(input.props['aria-disabled']).toBeUndefined();
+      });
     });
   });
 });

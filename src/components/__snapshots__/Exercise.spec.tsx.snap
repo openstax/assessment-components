@@ -360,18 +360,18 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
   width: 1px;
 }
 
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: #026AA1;
+}
+
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label .answer-letter-wrapper::before,
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label:hover .answer-letter-wrapper::before {
   color: #fff;
   border-color: #026AA1;
   background-color: #026AA1;
-}
-
-.c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
-  outline-style: solid;
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #026AA1;
 }
 
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-selected .answer-label .answer-letter-wrapper::before,
@@ -1221,18 +1221,18 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   width: 1px;
 }
 
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: #026AA1;
+}
+
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label .answer-letter-wrapper::before,
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label:hover .answer-letter-wrapper::before {
   color: #fff;
   border-color: #026AA1;
   background-color: #026AA1;
-}
-
-.c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
-  outline-style: solid;
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #026AA1;
 }
 
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-selected .answer-label .answer-letter-wrapper::before,
@@ -1656,7 +1656,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                             className="c9 answers-result-live"
                             role="status"
                           >
-                            Incorrect.
+                            
                           </div>
                           <div
                             className="openstax-answer"

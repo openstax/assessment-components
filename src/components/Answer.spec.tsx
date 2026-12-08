@@ -63,7 +63,6 @@ describe('Answer', () => {
 
     expect(classesOf(tree)).toContain('answer-correct');
     expect(classesOf(tree)).toContain('disabled');
-    expect(radio(tree)?.props.disabled).toBe(true);
   });
 
   it('renders an incorrect answer', () => {
@@ -185,8 +184,22 @@ describe('Answer', () => {
         expect(onChangeAnswer).not.toHaveBeenCalled();
       });
 
-      it('still disables the radio natively when choices are not enabled', () => {
+      it('stays focusable after the reveal even when choices are no longer enabled', () => {
         const tree = render({ hasCorrectAnswer: true, disabled: true });
+
+        expect(radio(tree)?.props.disabled).toBe(false);
+        expect(radio(tree)?.props['aria-disabled']).toBe(true);
+      });
+
+      it('is natively disabled when keepFocusOnReveal is off', () => {
+        const tree = render({ hasCorrectAnswer: true, disabled: true, keepFocusOnReveal: false });
+
+        expect(radio(tree)?.props.disabled).toBe(true);
+        expect(radio(tree)?.props['aria-disabled']).toBeUndefined();
+      });
+
+      it('is natively disabled while choices are not enabled and nothing is revealed', () => {
+        const tree = render({ disabled: true });
 
         expect(radio(tree)?.props.disabled).toBe(true);
         expect(radio(tree)?.props['aria-disabled']).toBeUndefined();

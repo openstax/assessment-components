@@ -10,18 +10,28 @@ const ResultAnnouncement = styled.div`
   ${mixins.visuallyHidden()}
 `;
 
-/** One sentence for the question's outcome, or '' when there is nothing to announce yet. */
+// Hosts use '', 0, null or undefined for "no answer yet".
+const hasId = (id?: ID | null): id is ID => id != null && id !== '' && id !== 0;
+
+/**
+ * One sentence for the question's outcome, or '' when there is nothing to announce yet.
+ * A wrong submission is `incorrectAnswerId` or, once the correct answer is shown, the selected answer.
+ */
 export const resultMessage = (
-  answers: Array<{ id?: ID }>, correctAnswerId?: ID | null, incorrectAnswerId?: ID
+  answers: Array<{ id?: ID }>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
 ): string => {
   const choice = (id?: ID | null) => {
-    const index = id == null ? -1 : answers.findIndex(a => a.id === id);
+    const index = !hasId(id) ? -1 : answers.findIndex(a => String(a.id) === String(id));
     return index < 0 || index >= ALPHABET.length ? undefined : `Choice ${ALPHABET[index]}`;
   };
   const correct = choice(correctAnswerId);
+  const wrongId = hasId(incorrectAnswerId)
+    ? incorrectAnswerId
+    : hasId(correctAnswerId) && hasId(answerId) && String(answerId) !== String(correctAnswerId)
+      ? answerId : undefined;
 
-  if (incorrectAnswerId != null) {
-    const incorrect = choice(incorrectAnswerId);
+  if (wrongId !== undefined) {
+    const incorrect = choice(wrongId);
     return [
       incorrect ? `${incorrect} is incorrect.` : 'Incorrect.',
       correct ? `The correct answer is ${correct}.` : '',
@@ -76,7 +86,8 @@ export const AnswersTable = (props: AnswersTableProps) => {
     disabled: previewMode || !choicesEnabled,
     labelAnswers,
     show_all_feedback,
-    onKeyPress
+    onKeyPress,
+    keepFocusOnReveal: !previewMode,
   };
 
   const answersHtml = question.answers.flatMap((answer, i) => {
@@ -137,7 +148,7 @@ export const AnswersTable = (props: AnswersTableProps) => {
       {/* First child, so the rules that style the last child are unaffected. */}
       {announce &&
         <ResultAnnouncement className="answers-result-live" role="status" aria-live="polite" aria-atomic="true">
-          {resultMessage(question.answers, correct_answer_id, incorrectAnswerId)}
+          {resultMessage(question.answers, correct_answer_id, incorrectAnswerId, answer_id)}
         </ResultAnnouncement>}
       {instructions}
       {answersHtml}
