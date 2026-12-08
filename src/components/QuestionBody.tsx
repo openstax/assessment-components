@@ -68,7 +68,9 @@ const StatusAnnouncement = styled.div`
 
 type LimitState = 'under' | 'reached' | 'over';
 
-const NON_BREAKING_SPACE = '\u00A0';
+// Spoken times include seconds, so two saves in the same minute are announced as different messages.
+const spokenTime = (timestamp: string | number) =>
+  new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
 const LIMIT_ANNOUNCEMENTS = {
   reached: 'Character limit reached',
@@ -299,41 +301,20 @@ const FreeResponseBody = React.forwardRef((
   const isEmpty = (free_response || '').trim().length === 0;
   const canSubmit = !isOverCharacterLimit && !isEmpty;
 
-  // Announced when the limit is reached or passed and when a draft is saved, not on every keystroke.
-  // The region is rendered empty from the first paint, which screen readers need to announce changes to it.
+  // Announced when the limit is reached or passed, and when a draft is saved, not on every keystroke.
+  // The region is on the page from the first render, empty, which screen readers need to announce later
+  // changes to it. Its text depends only on the current state, so it changes, and is announced, only when
+  // that state does. It stays empty until the learner types in this question, so a response or draft that
+  // loads with the page is not announced as news.
   const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
-  const [announcement, setAnnouncement] = React.useState({ message: '', repeated: false });
-  // Saves in the same minute give the same message. A trailing non-breaking space, added on every
-  // other repeat, changes the region's content so a screen reader announces it again.
-  const announce = (message: string) => setAnnouncement(({ message: last, repeated }) =>
-    ({ message, repeated: message !== '' && message === last ? !repeated : false }));
-  const previousStatus = React.useRef({ limitState, draftTimestamp });
-  // A saved draft can be loaded after the page renders, which looks like a new save. Saves
-  // come from the learner's typing, so one is announced only after they have typed.
-  const hasTyped = React.useRef(false);
-  const announcedQuestionId = React.useRef(question.id);
-  React.useEffect(() => {
-    if (announcedQuestionId.current !== question.id) {
-      // Another question: start over, so its saved draft and limit state are not taken as changes.
-      announcedQuestionId.current = question.id;
-      hasTyped.current = false;
-      previousStatus.current = { limitState, draftTimestamp };
-      setAnnouncement({ message: '', repeated: false });
-      return;
-    }
-    const before = previousStatus.current;
-    previousStatus.current = { limitState, draftTimestamp };
-    // Both can change in one update, so each is checked on its own and the messages are joined.
-    const limitChanged = limitState !== before.limitState;
-    const messages: string[] = [];
-    if (limitChanged && limitState !== 'under') { messages.push(LIMIT_ANNOUNCEMENTS[limitState]); }
-    if (hasTyped.current && draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
-      messages.push(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
-    }
-    // Back under the limit with nothing else to say clears the earlier limit message.
-    if (messages.length > 0 || limitChanged) { announce(messages.join('. ')); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limitState, draftTimestamp, question.id]);
+  const [typed, setTyped] = React.useState<{ questionId: ID; draftTimestampThen?: string | number }>();
+  const typedHere = typed?.questionId === question.id ? typed : undefined;
+  const savedSinceTyping = typedHere !== undefined && draftTimestamp !== undefined
+    && draftTimestamp !== typedHere.draftTimestampThen;
+  const announcement = typedHere === undefined ? '' : [
+    limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState],
+    savedSinceTyping && draftTimestamp !== undefined ? `Draft saved at ${spokenTime(draftTimestamp)}` : '',
+  ].filter(Boolean).join('. ');
 
   const { onStatusChange } = props;
   React.useLayoutEffect(() => {
@@ -388,7 +369,7 @@ const FreeResponseBody = React.forwardRef((
   const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     // Students may type or paste past the character limit; submission is blocked instead of truncating
     const value = e.target.value;
-    hasTyped.current = true;
+    if (typedHere === undefined) { setTyped({ questionId: question.id, draftTimestampThen: draftTimestamp }); }
     const valueIsEmpty = value.trim().length === 0;
     const valueIsOverLimit = countCharacters(value) > characterLimit;
 
@@ -437,7 +418,7 @@ const FreeResponseBody = React.forwardRef((
 
   const infoRow = !previewMode && (
     <InfoRow hasChildren={!!responseStatus}>
-      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{announcement.message + (announcement.repeated ? NON_BREAKING_SPACE : '')}</StatusAnnouncement>
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{announcement}</StatusAnnouncement>
       {responseStatus &&<div><span className="last-submitted">{responseStatus}</span></div>}
       <div id={countId}>
         {characterCount >= characterLimit && <span className="character-limit-error-info">Character limit reached</span>}
