@@ -576,6 +576,19 @@ describe('QuestionBody', () => {
         expect(page.text()).toContain('Draft saved at');
         page.cleanup();
       });
+
+      it('does not bring back an earlier question\'s announcement when the learner returns to it', () => {
+        const second = { ...freeResponse, id: '2' };
+        const page = mount(submitted);
+        page.edit();
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toContain('Draft saved at');
+
+        page.render({ ...submitted, free_response: 'other' }, second);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT }, freeResponse);
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
     });
 
     it('is not rendered in a preview, which has no box to type in', () => {

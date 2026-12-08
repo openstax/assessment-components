@@ -308,6 +308,9 @@ const FreeResponseBody = React.forwardRef((
   // loads with the page is not announced as news.
   const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
   const [typed, setTyped] = React.useState<{ questionId: ID; draftTimestampThen?: string | number }>();
+  // Another question starts over, and does not come back if the learner returns to this one.
+  // Setting state while rendering re-renders at once, before anything is shown.
+  if (typed !== undefined && typed.questionId !== question.id) { setTyped(undefined); }
   const typedHere = typed?.questionId === question.id ? typed : undefined;
   const savedSinceTyping = typedHere !== undefined && draftTimestamp !== undefined
     && draftTimestamp !== typedHere.draftTimestampThen;
