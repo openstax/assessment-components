@@ -483,6 +483,22 @@ describe('QuestionBody', () => {
         page.cleanup();
       });
 
+      it('announces a save and passing the limit when both happen in the same update', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, free_response: '12345678901', draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toContain('Character limit exceeded');
+        expect(page.text()).toContain('Draft last saved');
+        page.cleanup();
+      });
+
+      it('announces a save that comes with the response going back under the limit', () => {
+        const page = mount({ ...submitted, free_response: '12345678901' });
+        page.render({ ...submitted, free_response: 'an answer', draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).not.toContain('Character limit');
+        page.cleanup();
+      });
+
       it('announces each save, not only the first', () => {
         const page = mount(submitted);
         page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });

@@ -311,11 +311,15 @@ const FreeResponseBody = React.forwardRef((
   React.useEffect(() => {
     const before = previousStatus.current;
     previousStatus.current = { limitState, draftTimestamp };
-    if (limitState !== before.limitState) {
-      announce(limitState === 'under' ? '' : LIMIT_ANNOUNCEMENTS[limitState]);
-    } else if (draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
-      announce(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
+    // Both can change in one update, so each is checked on its own and the messages are joined.
+    const limitChanged = limitState !== before.limitState;
+    const messages: string[] = [];
+    if (limitChanged && limitState !== 'under') { messages.push(LIMIT_ANNOUNCEMENTS[limitState]); }
+    if (draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
+      messages.push(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
     }
+    // Back under the limit with nothing else to say clears the earlier limit message.
+    if (messages.length > 0 || limitChanged) { announce(messages.join('. ')); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [limitState, draftTimestamp]);
 
