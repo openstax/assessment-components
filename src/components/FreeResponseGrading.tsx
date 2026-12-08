@@ -13,7 +13,7 @@ const GradingContainer = styled.div`
   gap: 2rem;
   padding: 2rem;
   border-left: 1px solid ${colors.palette.neutralLighter};
-  min-width: 300px;
+  min-width: min(300px, 100%);
 `;
 
 const FieldGroup = styled.div`

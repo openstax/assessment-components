@@ -39,7 +39,8 @@ Array [
   -webkit-justify-content: flex-end;
   -ms-flex-pack: end;
   justify-content: flex-end;
-  line-height: 1.6rem;
+  font-size: calc(1.4em / 1.8);
+  line-height: 1.15;
   color: #6f6f6f;
 }
 
@@ -52,17 +53,24 @@ Array [
   color: #c2002f;
 }
 
-.c5 div > span {
-  font-size: calc(1.4em / 1.8);
-  line-height: 16px;
-}
-
 .c5 div > span + span {
   margin-left: 1rem;
 }
 
 .c5 .last-submitted + * {
   margin-top: 0.8rem;
+}
+
+.c6 {
+  -webkit-clip: rect(0 0 0 0);
+  clip: rect(0 0 0 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .c4 {
@@ -158,6 +166,14 @@ Array [
       <div
         className="c5"
       >
+        <div
+          aria-atomic="true"
+          aria-live="polite"
+          className="c6"
+          role="status"
+        >
+          
+        </div>
         <div
           id="free-response-count-1"
         >

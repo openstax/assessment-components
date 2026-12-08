@@ -5,7 +5,7 @@ import { act } from 'react-dom/test-utils';
 import { QuestionBody } from './QuestionBody';
 import { ExerciseQuestionData } from '../types';
 import { colors } from '../theme';
-import { findNode, textOf } from '../test/utils';
+import { findAllNodes, findNode, textOf } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
@@ -369,6 +369,250 @@ describe('QuestionBody', () => {
       expect(onAnswerChange).toHaveBeenCalledWith(
         expect.objectContaining({ free_response: 'the submitted answer' })
       );
+    });
+  });
+
+  describe('status announcements', () => {
+    const FIRST_DRAFT = '2024-10-03T10:55:00.000Z';
+    const SECOND_DRAFT = '2024-10-03T11:05:00.000Z';
+    type State = React.ComponentProps<typeof QuestionBody>['state'];
+
+    const mount = (initial: Partial<State> = {}) => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const render = (state: Partial<State>) => {
+        act(() => {
+          ReactDOM.render(
+            <QuestionBody
+              question={freeResponse}
+              state={{ is_completed: false, canAnswer: true, free_response: '', ...state }}
+              characterLimitByResponseSize={{ default: 10 }}
+              onAnswerChange={() => undefined}
+            />,
+            container
+          );
+        });
+      };
+      render(initial);
+      return {
+        render,
+        region: () => container.querySelector('[role="status"]'),
+        text: () => container.querySelector('[role="status"]')?.textContent,
+        cleanup: () => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); },
+      };
+    };
+
+    it('has an empty status region from the first render, so a screen reader registers it', () => {
+      const page = mount();
+      expect(page.region()).not.toBeNull();
+      expect(page.text()).toBe('');
+      page.cleanup();
+    });
+
+    it('does not announce typing below the limit', () => {
+      const page = mount();
+      page.render({ free_response: 'abc' });
+      page.render({ free_response: 'abcd' });
+      page.render({ free_response: '123456789' });
+      expect(page.text()).toBe('');
+      page.cleanup();
+    });
+
+    it('announces when the limit is reached', () => {
+      const page = mount({ free_response: '123456789' });
+      page.render({ free_response: '1234567890' });
+      expect(page.text()).toBe('Character limit reached');
+      page.cleanup();
+    });
+
+    it('announces when the limit is passed, including by a paste that skips past it', () => {
+      const page = mount({ free_response: '12345' });
+      page.render({ free_response: '12345678901234' });
+      expect(page.text()).toBe('Character limit exceeded');
+      page.cleanup();
+    });
+
+    it('does not repeat the announcement while typing continues over the limit', () => {
+      const page = mount({ free_response: '123456789' });
+      page.render({ free_response: '12345678901' });
+      const region = page.region();
+      page.render({ free_response: '123456789012' });
+      page.render({ free_response: '1234567890123' });
+      expect(page.text()).toBe('Character limit exceeded');
+      expect(page.region()).toBe(region);
+      page.cleanup();
+    });
+
+    it('clears the announcement when the response is back under the limit, so it can be announced again', () => {
+      const page = mount({ free_response: '12345678901' });
+      page.render({ free_response: '12345' });
+      expect(page.text()).toBe('');
+      page.render({ free_response: '12345678901' });
+      expect(page.text()).toBe('Character limit exceeded');
+      page.cleanup();
+    });
+
+    describe('for an autosaved draft of a submitted response', () => {
+      const submitted = { is_completed: true, canAnswer: true, free_response: 'an answer' };
+
+      it('announces when a draft is saved', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
+        page.cleanup();
+      });
+
+      it('announces each save, not only the first', () => {
+        const page = mount(submitted);
+        page.render({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        const first = page.text();
+        page.render({ ...submitted, draftTimestamp: SECOND_DRAFT });
+        expect(page.text()).toContain('Draft last saved');
+        expect(page.text()).not.toBe(first);
+        page.cleanup();
+      });
+
+      it('says nothing for a draft that was already there when the page loaded', () => {
+        const page = mount({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
+
+      it('does not announce typing between saves', () => {
+        const page = mount({ ...submitted, draftTimestamp: FIRST_DRAFT });
+        page.render({ ...submitted, free_response: 'an ans', draftTimestamp: FIRST_DRAFT });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
+    });
+
+    it('is not rendered in a preview, which has no box to type in', () => {
+      const container = document.createElement('div');
+      act(() => {
+        ReactDOM.render(
+          <QuestionBody
+            question={freeResponse}
+            state={{ is_completed: false, canAnswer: true }}
+            previewMode={true}
+            onAnswerChange={() => undefined}
+          />,
+          container
+        );
+      });
+      expect(container.querySelector('[role="status"]')).toBeNull();
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+    });
+  });
+
+  describe('the info row under the box', () => {
+    const infoRow = () => {
+      const tree = renderer.create(
+        <QuestionBody
+          question={freeResponse}
+          state={{ is_completed: false, canAnswer: true, free_response: '', draftTimestamp: undefined }}
+          onAnswerChange={() => undefined}
+        />
+      );
+      const row = findNode(tree.toJSON() as never, node =>
+        node.type === 'div' && (node.children || []).some(child =>
+          typeof child !== 'string' && child.props?.id === 'free-response-count-1'));
+      if (!row) { throw new Error('the info row was not rendered'); }
+      return row;
+    };
+
+    // A length unit (px, rem) stays the same size when the text is scaled, so lines overlap or clip.
+    // A multiple of the element's own font size scales with it.
+    it('sets line heights relative to the text, so they scale with the text size', () => {
+      expect(infoRow()).toHaveStyleRule('line-height', '1.15');
+      expect(infoRow()).not.toHaveStyleRule('line-height', expect.stringMatching(/(px|rem)$/), { modifier: 'div > span' });
+    });
+
+    it('sets the smaller text size on the row, so the lines in it are measured against that size', () => {
+      expect(infoRow()).toHaveStyleRule('font-size', 'calc(1.4em / 1.8)');
+    });
+  });
+
+  describe('the grading layout', () => {
+    const layout = () => {
+      const tree = renderer.create(
+        <QuestionBody
+          question={freeResponse}
+          state={{ is_completed: true, canAnswer: false, free_response: 'The answer', score: { raw: 1, max: 2 } }}
+          previewMode={true}
+          onGradingSave={() => undefined}
+          onAnswerChange={() => undefined}
+        />
+      );
+      // the innermost element whose second child holds the grading panel is the layout row
+      const row = findAllNodes(tree.toJSON() as never, node =>
+        node.type === 'div' && node.children?.length === 2 &&
+        typeof node.children[1] !== 'string' && textOf(node.children[1]).includes('Points')).pop();
+      if (!row || typeof row.children?.[0] === 'string') { throw new Error('the grading layout was not rendered'); }
+      return { row, answerColumn: row.children?.[0] as renderer.ReactTestRendererJSON };
+    };
+
+    // At 320px (400% zoom) or a large text size the answer and the panel cannot sit side by side.
+    it('lets the grading panel drop below the answer when they do not fit', () => {
+      expect(layout().row).toHaveStyleRule('flex-wrap', 'wrap');
+    });
+
+    it('lets the answer column shrink to the room there is, instead of staying as wide as its text', () => {
+      expect(layout().answerColumn).toHaveStyleRule('min-width', '0');
+    });
+  });
+
+  describe('the "Your answer" label', () => {
+    const mount = (props: Partial<React.ComponentProps<typeof QuestionBody>> = {}) => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      act(() => {
+        ReactDOM.render(
+          <QuestionBody
+            question={freeResponse}
+            state={{ is_completed: true, canAnswer: false, free_response: 'My answer' }}
+            onAnswerChange={() => undefined}
+            {...props}
+          />,
+          container
+        );
+      });
+      return {
+        container,
+        cleanup: () => { act(() => { ReactDOM.unmountComponentAtNode(container); }); container.remove(); },
+      };
+    };
+
+    it('names the group that holds the answer text', () => {
+      const { container, cleanup } = mount();
+      const answer = container.querySelector('#free-response-answer-1') as HTMLElement;
+      const label = Array.from(container.querySelectorAll('div')).find(div => div.textContent === 'Your answer');
+
+      expect(label).toBeDefined();
+      expect(label?.id).toBeTruthy();
+      expect(answer.getAttribute('role')).toBe('group');
+      expect(answer.getAttribute('aria-labelledby')).toBe(label?.id);
+      cleanup();
+    });
+
+    it('gives each question its own label id, so several can share a page', () => {
+      const first = mount();
+      const second = mount({ question: { ...freeResponse, id: '2' } });
+      const ids = [first, second].map(({ container }) => container.querySelector('[aria-labelledby]')?.getAttribute('aria-labelledby'));
+
+      expect(ids[0]).toBeTruthy();
+      expect(ids[1]).toBeTruthy();
+      expect(ids[0]).not.toBe(ids[1]);
+      first.cleanup();
+      second.cleanup();
+    });
+
+    it('is absent in a preview, so the answer is not left pointing at nothing', () => {
+      const { container, cleanup } = mount({ previewMode: true });
+      const answer = container.querySelector('#free-response-answer-1') as HTMLElement;
+
+      expect(answer.hasAttribute('aria-labelledby')).toBe(false);
+      expect(answer.hasAttribute('role')).toBe(false);
+      cleanup();
     });
   });
 
