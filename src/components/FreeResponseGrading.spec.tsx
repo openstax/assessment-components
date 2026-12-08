@@ -1,6 +1,7 @@
 import { FreeResponseGrading, FreeResponseGradingProps } from './FreeResponseGrading';
+import 'jest-styled-components';
 import renderer from 'react-test-renderer';
-import { textOf } from '../test/utils';
+import { findNode, textOf } from '../test/utils';
 
 jest.mock('../utils', () => ({
   ...jest.requireActual('../utils'),
@@ -30,6 +31,16 @@ describe('FreeResponseGrading', () => {
     renderer.act(() => { scoreInput(tree).props.onChange({ target: { value } }); });
   const enterComment = (tree: renderer.ReactTestRenderer, value: string) =>
     renderer.act(() => { commentInput(tree).props.onChange({ target: { value } }); });
+
+  describe('its width', () => {
+    // A fixed 300px minimum is wider than a 320px screen, which cuts the panel off at 400% zoom.
+    it('never asks for more room than its container has', () => {
+      const tree = render();
+      const panel = findNode(tree.toJSON() as never, node => node.type === 'div' && node.props.className?.length > 0);
+
+      expect(panel).toHaveStyleRule('min-width', 'min(300px,100%)');
+    });
+  });
 
   describe('what it starts with', () => {
     it('shows the score and comment it is given', () => {
