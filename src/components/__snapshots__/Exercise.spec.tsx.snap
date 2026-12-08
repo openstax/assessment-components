@@ -335,15 +335,15 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
   transition: color 0.1s ease-in-out;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
   cursor: pointer;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover {
   font-weight: bold;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover .answer-letter-wrapper::before {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover .answer-letter-wrapper::before {
   color: #026AA1;
   border-color: #026AA1;
 }
@@ -1196,15 +1196,15 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   transition: color 0.1s ease-in-out;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
   cursor: pointer;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover {
   font-weight: bold;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover .answer-letter-wrapper::before {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover .answer-letter-wrapper::before {
   color: #026AA1;
   border-color: #026AA1;
 }

@@ -16,7 +16,7 @@ export const resultMessage = (
 ): string => {
   const choice = (id?: ID | null) => {
     const index = id == null ? -1 : answers.findIndex(a => a.id === id);
-    return index < 0 ? undefined : `Choice ${ALPHABET[index]}`;
+    return index < 0 || index >= ALPHABET.length ? undefined : `Choice ${ALPHABET[index]}`;
   };
   const correct = choice(correctAnswerId);
 
@@ -120,7 +120,7 @@ export const AnswersTable = (props: AnswersTableProps) => {
     ];
   });
 
-  const announce = labelAnswers !== false && !previewMode;
+  const announce = type === 'student' && labelAnswers !== false && !previewMode;
 
   return (
     <div

@@ -90,7 +90,7 @@ const StyledQuestion = styled.div<CompactDisplayProps>`
     }
 
     // a selectable answer
-    .answer-input-box:not([disabled]) ~ .answer-label {
+    .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
       cursor: pointer;
 
       &:hover {

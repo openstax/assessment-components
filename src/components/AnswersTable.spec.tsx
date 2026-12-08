@@ -351,6 +351,22 @@ describe('AnswersTable', () => {
         .toBe('Choice B is correct.');
     });
 
+    it('names no choice beyond the alphabet', () => {
+      const many = Array.from({ length: 27 }, (_, i) => ({ id: i }));
+      expect(resultMessage(many, 26)).toBe('');
+      expect(resultMessage(many, 26, 0)).toBe('Choice A is incorrect.');
+    });
+
+    it('is not rendered for non-student types', () => {
+      ['teacher-review', 'teacher-preview', 'student-mpp'].forEach(type =>
+        expect(region({ type: type as AnswersTableProps['type'] })).toBeUndefined());
+    });
+
+    it('already holds the message when mounted after the answer was revealed', () => {
+      expect(textOf(region({ correct_answer_id: '2', incorrectAnswerId: '1', hasCorrectAnswer: true }) ?? null))
+        .toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
     it('is not rendered in preview mode or when answers are not labelled', () => {
       expect(region({ previewMode: true })).toBeUndefined();
       expect(region({ labelAnswers: false })).toBeUndefined();

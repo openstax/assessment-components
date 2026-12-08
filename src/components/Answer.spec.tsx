@@ -189,6 +189,18 @@ describe('Answer', () => {
         expect(radio(tree)?.props['aria-disabled']).toBeUndefined();
       });
 
+      it.each(['teacher-review', 'teacher-preview', 'student-mpp'] as const)(
+        'keeps %s radios natively disabled', (type) => {
+          const tree = render({ type, hasCorrectAnswer: true });
+          const input = findNode(tree, n => n.type === 'input');
+
+          // teacher-review renders no radio at all
+          if (input) {
+            expect(input.props.disabled).toBe(true);
+            expect(input.props['aria-disabled']).toBeUndefined();
+          }
+        });
+
       it('is neither disabled nor aria-disabled while the answer can change', () => {
         const tree = render();
 

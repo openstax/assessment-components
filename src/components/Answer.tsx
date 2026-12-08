@@ -154,6 +154,8 @@ const AnswerChoice = (props: AnswerBodyProps) => {
   const onChange = () => onChangeAnswer && onChangeAnswer(answer);
   const inputId = `${qid}-option-${iter}`;
   const indicatorId = `${inputId}-state`;
+  // Only a student's own question keeps a focusable radio after the reveal; the other types stay disabled.
+  const revealed = type === 'student' && !!hasCorrectAnswer;
   const hasState = labelAnswers !== false && hasIndicator({ hasCorrectAnswer, isCorrect, isIncorrect, isSelected });
 
   if (!hasCorrectAnswer
@@ -176,8 +178,8 @@ const AnswerChoice = (props: AnswerBodyProps) => {
       name={`${qid}-options`}
       onChange={onChange}
       // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps focus.
-      disabled={disabled || (!onChangeAnswer && !hasCorrectAnswer)}
-      aria-disabled={!disabled && !onChangeAnswer && hasCorrectAnswer ? true : undefined}
+      disabled={disabled || (!onChangeAnswer && !revealed)}
+      aria-disabled={!disabled && revealed ? true : undefined}
       aria-describedby={hasState ? indicatorId : undefined}
       aria-details={feedbackId}
     />
