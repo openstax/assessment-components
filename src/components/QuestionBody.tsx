@@ -308,6 +308,9 @@ const FreeResponseBody = React.forwardRef((
   const announce = (message: string) => setAnnouncement(({ message: last, repeated }) =>
     ({ message, repeated: message !== '' && message === last ? !repeated : false }));
   const previousStatus = React.useRef({ limitState, draftTimestamp });
+  // A saved draft can be loaded after the page renders, which looks like a new save. Saves
+  // come from the learner's typing, so one is announced only after they have typed.
+  const hasTyped = React.useRef(false);
   React.useEffect(() => {
     const before = previousStatus.current;
     previousStatus.current = { limitState, draftTimestamp };
@@ -315,7 +318,7 @@ const FreeResponseBody = React.forwardRef((
     const limitChanged = limitState !== before.limitState;
     const messages: string[] = [];
     if (limitChanged && limitState !== 'under') { messages.push(LIMIT_ANNOUNCEMENTS[limitState]); }
-    if (draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
+    if (hasTyped.current && draftTimestamp !== undefined && draftTimestamp !== before.draftTimestamp) {
       messages.push(`Draft last saved ${formatTimestamp(draftTimestamp)}`);
     }
     // Back under the limit with nothing else to say clears the earlier limit message.
@@ -376,6 +379,7 @@ const FreeResponseBody = React.forwardRef((
   const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     // Students may type or paste past the character limit; submission is blocked instead of truncating
     const value = e.target.value;
+    hasTyped.current = true;
     const valueIsEmpty = value.trim().length === 0;
     const valueIsOverLimit = countCharacters(value) > characterLimit;
 
