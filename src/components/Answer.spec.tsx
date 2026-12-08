@@ -94,10 +94,9 @@ describe('Answer', () => {
     expect(tree).toMatchSnapshot();
   });
 
-  // CORE-2739: the answer text must contribute to the radio's accessible name. Browsers skip
-  // subtrees whose role does not support name-from-contents while computing the name of the
-  // enclosing label, so wrapping the content in role="status" silently erased the answer text.
-  describe('label association (CORE-2739)', () => {
+  // The answer text must contribute to the radio's accessible name, so nothing with a role
+  // that skips name-from-contents (such as a live region) may wrap it.
+  describe('label association', () => {
     const render = (overrides: Partial<AnswerProps> = {}): Rendered =>
       renderer.create(<Answer {...props} {...overrides} />).toJSON();
 
@@ -122,28 +121,80 @@ describe('Answer', () => {
       expect(roled).toBeUndefined();
     });
 
-    it('scopes the live region to the answer indicator', () => {
+    it('has no live region inside the label', () => {
       const tree = render({
         answerId: props.answer.id,
         correctAnswerId: props.answer.id,
         hasCorrectAnswer: true,
       });
 
-      const live = findNode(tree, byClass('answer-indicator-live'));
-      expect(live?.props.role).toBe('status');
-      expect(live?.props['aria-live']).toBe('polite');
-      expect(live?.props['aria-atomic']).toBe('true');
-
-      expect(textOf(live ?? null)).toBe('Correct Answer');
-      expect(findNode(live ?? null, byClass('answer-content'))).toBeUndefined();
+      expect(findNode(tree, n => n.props?.role === 'status' || !!n.props?.['aria-live'])).toBeUndefined();
     });
 
-    it('renders the live region before there is anything to announce', () => {
-      // a live region only announces later changes if it was already present
-      const live = findNode(render(), byClass('answer-indicator-live'));
-      expect(live).toBeTruthy();
-      expect(live?.props.role).toBe('status');
-      expect(textOf(live ?? null)).toBe('');
+    describe('state indicator', () => {
+      const indicator = (tree: Rendered) => findNode(tree, n => n.props?.id === `${props.qid}-option-${props.iter}-state`);
+      const radio = (tree: Rendered) => findNode(tree, n => n.type === 'input');
+
+      it('is visible text, hidden from the label name, and described by the radio', () => {
+        const tree = render({ answerId: props.answer.id, correctAnswerId: props.answer.id, hasCorrectAnswer: true });
+
+        expect(textOf(indicator(tree) ?? null)).toBe('Correct Answer');
+        expect(indicator(tree)?.props['aria-hidden']).toBe('true');
+        expect(radio(tree)?.props['aria-describedby']).toBe(indicator(tree)?.props.id);
+      });
+
+      it('reads Incorrect for a selected answer once the correct one is revealed', () => {
+        const tree = render({ answerId: props.answer.id, correctAnswerId: 'other', hasCorrectAnswer: true });
+
+        expect(textOf(indicator(tree) ?? null)).toBe('Incorrect Answer');
+      });
+
+      it('is absent, and not referenced, when there is no state', () => {
+        const tree = render();
+
+        expect(indicator(tree)).toBeUndefined();
+        expect(radio(tree)?.props['aria-describedby']).toBeUndefined();
+      });
+
+      it('is absent when answers are not labelled', () => {
+        const tree = render({ labelAnswers: false, correctAnswerId: props.answer.id, hasCorrectAnswer: true });
+
+        expect(indicator(tree)).toBeUndefined();
+        expect(radio(tree)?.props['aria-describedby']).toBeUndefined();
+      });
+    });
+
+    describe('when the correct answer is revealed', () => {
+      const radio = (tree: Rendered) => findNode(tree, n => n.type === 'input');
+
+      it('keeps the radio focusable with aria-disabled instead of disabled', () => {
+        const tree = render({ answerId: props.answer.id, correctAnswerId: props.answer.id, hasCorrectAnswer: true });
+
+        expect(radio(tree)?.props.disabled).toBe(false);
+        expect(radio(tree)?.props['aria-disabled']).toBe(true);
+      });
+
+      it('ignores changes', () => {
+        const onChangeAnswer = jest.fn();
+        const tree = render({ hasCorrectAnswer: true, onChangeAnswer });
+
+        act(() => radio(tree)?.props.onChange());
+        expect(onChangeAnswer).not.toHaveBeenCalled();
+      });
+
+      it('still disables the radio natively when choices are not enabled', () => {
+        const tree = render({ hasCorrectAnswer: true, disabled: true });
+
+        expect(radio(tree)?.props.disabled).toBe(true);
+        expect(radio(tree)?.props['aria-disabled']).toBeUndefined();
+      });
+
+      it('is neither disabled nor aria-disabled while the answer can change', () => {
+        const tree = render();
+
+        expect(radio(tree)?.props.disabled).toBe(false);
+        expect(radio(tree)?.props['aria-disabled']).toBeUndefined();
+      });
     });
 
     it('exposes the choice letter as real text rather than aria-label', () => {

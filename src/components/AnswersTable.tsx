@@ -2,6 +2,33 @@ import { defaultAnswerType } from "../constants";
 import { Answer as AnswerType, AnswerDisplayType, ID, ExerciseQuestionData } from "../types";
 import { Answer } from "./Answer";
 import { Feedback } from "./Feedback";
+import { ALPHABET } from "../utils";
+import styled from "styled-components";
+import { mixins } from "../theme";
+
+const ResultAnnouncement = styled.div`
+  ${mixins.visuallyHidden()}
+`;
+
+/** One sentence for the question's outcome, or '' when there is nothing to announce yet. */
+export const resultMessage = (
+  answers: Array<{ id?: ID }>, correctAnswerId?: ID | null, incorrectAnswerId?: ID
+): string => {
+  const choice = (id?: ID | null) => {
+    const index = id == null ? -1 : answers.findIndex(a => a.id === id);
+    return index < 0 ? undefined : `Choice ${ALPHABET[index]}`;
+  };
+  const correct = choice(correctAnswerId);
+
+  if (incorrectAnswerId != null) {
+    const incorrect = choice(incorrectAnswerId);
+    return [
+      incorrect ? `${incorrect} is incorrect.` : 'Incorrect.',
+      correct ? `The correct answer is ${correct}.` : '',
+    ].filter(Boolean).join(' ');
+  }
+  return correct ? `${correct} is correct.` : '';
+};
 
 export interface AnswersTableProps {
   question: ExerciseQuestionData;
@@ -93,6 +120,8 @@ export const AnswersTable = (props: AnswersTableProps) => {
     ];
   });
 
+  const announce = labelAnswers !== false && !previewMode;
+
   return (
     <div
       {
@@ -105,6 +134,11 @@ export const AnswersTable = (props: AnswersTableProps) => {
       }
       className="answers-table"
     >
+      {/* First child, so the rules that style the last child are unaffected. */}
+      {announce &&
+        <ResultAnnouncement className="answers-result-live" role="status" aria-live="polite" aria-atomic="true">
+          {resultMessage(question.answers, correct_answer_id, incorrectAnswerId)}
+        </ResultAnnouncement>}
       {instructions}
       {answersHtml}
     </div>

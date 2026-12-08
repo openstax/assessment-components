@@ -1,4 +1,4 @@
-import { AnswersTable, AnswersTableProps } from './AnswersTable';
+import { AnswersTable, AnswersTableProps, resultMessage } from './AnswersTable';
 import renderer, { ReactTestRenderer } from 'react-test-renderer';
 import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
@@ -249,7 +249,7 @@ describe('AnswersTable', () => {
   it('follows every answer with its live region, so a live region always closes the table', () => {
     // the spacing rules in Question find the last answer and its feedback by this shape
     const table = findNode(render(), byClass('answers-table'));
-    const kinds = (table?.children || []).map(child => (
+    const kinds = (table?.children || []).filter(child => !(isJson(child) && byClass('answers-result-live')(child))).map(child => (
       isJson(child) && byClass('question-feedback-live-region')(child) ? 'live-region'
         : isJson(child) && byClass('openstax-answer')(child) ? 'answer' : 'other'
     ));
@@ -302,5 +302,58 @@ describe('AnswersTable', () => {
       <AnswersTable {...props} />
     );
     expect(tree.root.findAllByType(Answer)[0].props.answer.question_id).toEqual(1);
+  });
+
+  describe('result announcement', () => {
+    const choices = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    const region = (overrides: Partial<AnswersTableProps> = {}) => findNode(
+      renderer.create(<AnswersTable {...props} {...overrides} />).toJSON(), byClass('answers-result-live')
+    );
+
+    it('builds one message from the final state', () => {
+      expect(resultMessage(choices)).toBe('');
+      expect(resultMessage(choices, 'c')).toBe('Choice C is correct.');
+      expect(resultMessage(choices, null, 'b')).toBe('Choice B is incorrect.');
+      expect(resultMessage(choices, 'c', 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+      expect(resultMessage(choices, 'zzz', 'qqq')).toBe('Incorrect.');
+    });
+
+    it('renders one empty polite status region before there is a result', () => {
+      const live = region();
+      expect(live?.props.role).toBe('status');
+      expect(live?.props['aria-live']).toBe('polite');
+      expect(live?.props['aria-atomic']).toBe('true');
+      expect(textOf(live ?? null)).toBe('');
+    });
+
+    it('is the only status region in the table', () => {
+      const tree = renderer.create(
+        <AnswersTable {...props} answer_id="1" correct_answer_id="2" incorrectAnswerId="1" hasCorrectAnswer />
+      ).toJSON();
+      expect(findAllNodes(tree, n => n.props?.role === 'status').length).toBe(1);
+    });
+
+    it('announces the final wrong answer with the correct choice, in one update', () => {
+      const tree = renderer.create(<AnswersTable {...props} answer_id="1" incorrectAnswerId="1" />);
+      const text = () => textOf(findNode(tree.toJSON(), byClass('answers-result-live')) ?? null);
+      expect(text()).toBe('Choice A is incorrect.');
+
+      renderer.act(() => {
+        tree.update(
+          <AnswersTable {...props} answer_id="1" incorrectAnswerId="1" correct_answer_id="2" hasCorrectAnswer />
+        );
+      });
+      expect(text()).toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
+    it('announces a correct answer', () => {
+      expect(textOf(region({ answer_id: '2', correct_answer_id: '2', hasCorrectAnswer: true }) ?? null))
+        .toBe('Choice B is correct.');
+    });
+
+    it('is not rendered in preview mode or when answers are not labelled', () => {
+      expect(region({ previewMode: true })).toBeUndefined();
+      expect(region({ labelAnswers: false })).toBeUndefined();
+    });
   });
 });

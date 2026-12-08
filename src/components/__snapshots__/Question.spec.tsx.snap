@@ -22,6 +22,18 @@ exports[`Question matches snapshot 1`] = `
   height: auto;
 }
 
+.c4 {
+  -webkit-clip: rect(0 0 0 0);
+  clip: rect(0 0 0 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .c3 {
   -webkit-clip: rect(0 0 0 0);
   clip: rect(0 0 0 0);
@@ -356,6 +368,14 @@ exports[`Question matches snapshot 1`] = `
         role="radiogroup"
       >
         <div
+          aria-atomic="true"
+          aria-live="polite"
+          className="c3 answers-result-live"
+          role="status"
+        >
+          Incorrect.
+        </div>
+        <div
           className="openstax-answer"
         >
           <div
@@ -381,19 +401,13 @@ exports[`Question matches snapshot 1`] = `
                 data-test-id="answer-choice-A"
               />
               <span
-                className="c3 answer-choice-label"
+                className="c4 answer-choice-label"
               >
                 Choice A:
               </span>
               <div
                 className="answer-answer"
               >
-                <div
-                  aria-atomic="true"
-                  aria-live="polite"
-                  className="answer-indicator-live"
-                  role="status"
-                />
                 <span
                   className="c2 answer-content"
                   dangerouslySetInnerHTML={
@@ -437,19 +451,13 @@ exports[`Question matches snapshot 1`] = `
                 data-test-id="answer-choice-B"
               />
               <span
-                className="c3 answer-choice-label"
+                className="c4 answer-choice-label"
               >
                 Choice B:
               </span>
               <div
                 className="answer-answer"
               >
-                <div
-                  aria-atomic="true"
-                  aria-live="polite"
-                  className="answer-indicator-live"
-                  role="status"
-                />
                 <span
                   className="c2 answer-content"
                   dangerouslySetInnerHTML={

@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
-.c1 .image-button-wrapper {
+.c2 .image-button-wrapper {
   border: none;
   padding: 0;
   margin: 0;
@@ -10,16 +10,28 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
   cursor: pointer;
 }
 
-.c1 .image-button-wrapper:focus {
+.c2 .image-button-wrapper:focus {
   outline: 1px solid Highlight;
   outline: 1px solid -webkit-focus-ring-color;
   outline-offset: 2px;
 }
 
-.c1 .image-button-wrapper img {
+.c2 .image-button-wrapper img {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+.c1 {
+  -webkit-clip: rect(0 0 0 0);
+  clip: rect(0 0 0 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .c0 {
@@ -39,6 +51,14 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
   className="answers-table"
   role="radiogroup"
 >
+  <div
+    aria-atomic="true"
+    aria-live="polite"
+    className="c0 answers-result-live"
+    role="status"
+  >
+    
+  </div>
   <div
     className="openstax-answer"
   >
@@ -69,21 +89,15 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
           data-test-id="answer-choice-A"
         />
         <span
-          className="c0 answer-choice-label"
+          className="c1 answer-choice-label"
         >
           Choice A:
         </span>
         <div
           className="answer-answer"
         >
-          <div
-            aria-atomic="true"
-            aria-live="polite"
-            className="answer-indicator-live"
-            role="status"
-          />
           <span
-            className="c1 answer-content"
+            className="c2 answer-content"
             dangerouslySetInnerHTML={
               Object {
                 "__html": "<ol>
@@ -134,21 +148,15 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
           data-test-id="answer-choice-B"
         />
         <span
-          className="c0 answer-choice-label"
+          className="c1 answer-choice-label"
         >
           Choice B:
         </span>
         <div
           className="answer-answer"
         >
-          <div
-            aria-atomic="true"
-            aria-live="polite"
-            className="answer-indicator-live"
-            role="status"
-          />
           <span
-            className="c1 answer-content"
+            className="c2 answer-content"
             dangerouslySetInnerHTML={
               Object {
                 "__html": "<ol>

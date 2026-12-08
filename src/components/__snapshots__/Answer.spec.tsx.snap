@@ -68,12 +68,6 @@ exports[`Answer matches snapshot 1`] = `
       <div
         className="answer-answer"
       >
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
-        />
         <span
           className="c1 answer-content"
           dangerouslySetInnerHTML={
@@ -161,12 +155,6 @@ exports[`Answer renders a checked answer 1`] = `
       <div
         className="answer-answer"
       >
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
-        />
         <span
           className="c1 answer-content"
           dangerouslySetInnerHTML={
@@ -234,6 +222,7 @@ exports[`Answer renders a correct answer 1`] = `
     className="answers-answer disabled answer-correct"
   >
     <input
+      aria-describedby="1-option-1-state"
       checked={false}
       className="answer-input-box"
       disabled={true}
@@ -262,18 +251,13 @@ exports[`Answer renders a correct answer 1`] = `
         className="answer-answer"
       >
         <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
+          aria-hidden="true"
+          className="c1"
+          id="1-option-1-state"
         >
-          <div
-            className="c1"
-          >
-            <span>
-              Correct Answer
-            </span>
-          </div>
+          <span>
+            Correct Answer
+          </span>
         </div>
         <span
           className="c2 answer-content"
@@ -342,9 +326,11 @@ exports[`Answer renders an incorrect answer 1`] = `
     className="answers-answer answer-incorrect"
   >
     <input
+      aria-describedby="1-option-1-state"
+      aria-disabled={true}
       checked={false}
       className="answer-input-box"
-      disabled={true}
+      disabled={false}
       id="1-option-1"
       name="1-options"
       onChange={[Function]}
@@ -370,18 +356,13 @@ exports[`Answer renders an incorrect answer 1`] = `
         className="answer-answer"
       >
         <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
+          aria-hidden="true"
+          className="c1"
+          id="1-option-1-state"
         >
-          <div
-            className="c1"
-          >
-            <span>
-              Incorrect Answer
-            </span>
-          </div>
+          <span>
+            Incorrect Answer
+          </span>
         </div>
         <span
           className="c2 answer-content"
@@ -457,6 +438,7 @@ exports[`Answer renders teacher preview 1`] = `
       </span>
     </div>
     <input
+      aria-describedby="1-option-1-state"
       checked={false}
       className="answer-input-box"
       disabled={true}
@@ -485,18 +467,13 @@ exports[`Answer renders teacher preview 1`] = `
         className="answer-answer"
       >
         <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
+          aria-hidden="true"
+          className="c1"
+          id="1-option-1-state"
         >
-          <div
-            className="c1"
-          >
-            <span>
-              Correct Answer
-            </span>
-          </div>
+          <span>
+            Correct Answer
+          </span>
         </div>
         <span
           className="c2 answer-content"
@@ -566,12 +543,6 @@ exports[`Answer renders teacher review 1`] = `
       <div
         className="answer-answer"
       >
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
-        />
         <span
           className="c0 answer-content"
           dangerouslySetInnerHTML={
@@ -638,12 +609,6 @@ exports[`Answer renders with a custom renderer if set 1`] = `
       <div
         className="answer-answer"
       >
-        <div
-          aria-atomic="true"
-          aria-live="polite"
-          className="answer-indicator-live"
-          role="status"
-        />
         <div
           className="custom-renderer"
           dangerouslySetInnerHTML={
