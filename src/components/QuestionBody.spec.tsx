@@ -466,7 +466,26 @@ describe('QuestionBody', () => {
         page.edit();
         page.render({ free_response: '12345' });
         expect(page.text()).toBe('');
-        page.render({ free_response: '12345678901' });
+        page.render({ free_response: '123456789012' });
+        expect(page.text()).toBe('Character limit exceeded');
+        page.cleanup();
+      });
+
+      // A host can apply the learner's first edit a render after the component notes that they typed.
+      // Until the text changes, the limit state is the loaded one, which is not news.
+      it('does not announce the loaded limit state before the first edit has changed the text', () => {
+        const page = mount({ free_response: '12345678901' });
+        page.edit();
+        expect(page.text()).toBe('');
+        page.render({ free_response: '12345' });
+        expect(page.text()).toBe('');
+        page.cleanup();
+      });
+
+      it('announces a loaded response that an edit has changed but left over the limit', () => {
+        const page = mount({ free_response: '12345678901' });
+        page.edit();
+        page.render({ free_response: '123456789012' });
         expect(page.text()).toBe('Character limit exceeded');
         page.cleanup();
       });
