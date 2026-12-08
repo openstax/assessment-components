@@ -311,7 +311,16 @@ const FreeResponseBody = React.forwardRef((
   // A saved draft can be loaded after the page renders, which looks like a new save. Saves
   // come from the learner's typing, so one is announced only after they have typed.
   const hasTyped = React.useRef(false);
+  const announcedQuestionId = React.useRef(question.id);
   React.useEffect(() => {
+    if (announcedQuestionId.current !== question.id) {
+      // Another question: start over, so its saved draft and limit state are not taken as changes.
+      announcedQuestionId.current = question.id;
+      hasTyped.current = false;
+      previousStatus.current = { limitState, draftTimestamp };
+      setAnnouncement({ message: '', repeated: false });
+      return;
+    }
     const before = previousStatus.current;
     previousStatus.current = { limitState, draftTimestamp };
     // Both can change in one update, so each is checked on its own and the messages are joined.
@@ -324,7 +333,7 @@ const FreeResponseBody = React.forwardRef((
     // Back under the limit with nothing else to say clears the earlier limit message.
     if (messages.length > 0 || limitChanged) { announce(messages.join('. ')); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limitState, draftTimestamp]);
+  }, [limitState, draftTimestamp, question.id]);
 
   const { onStatusChange } = props;
   React.useLayoutEffect(() => {
