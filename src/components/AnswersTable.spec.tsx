@@ -344,6 +344,17 @@ describe('AnswersTable', () => {
       expect(resultMessage(answers, 3)).toBe('Choice A is correct.');
     });
 
+    it('calls a selected answer correct when explicit correctness marks it, whatever the correct id says', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '0.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 3, undefined, 1)).toBe('Choice A is correct.');
+      expect(resultMessage(answers, 3, undefined, 2)).toBe('Choice B is incorrect. The correct answer is Choice A.');
+    });
+
+    it('prefers a correct selection over a leftover incorrect id', () => {
+      expect(resultMessage(choices, 'c', 'b', 'c')).toBe('Choice C is correct.');
+      expect(resultMessage(choices, 'c', 'b', 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+    });
+
     it('does not name a correct choice before the correct answer is revealed', () => {
       expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }], undefined, 2)).toBe('Choice B is incorrect.');
       expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }])).toBe('');

@@ -13,29 +13,35 @@ const ResultAnnouncement = styled.div`
 // Hosts use '', 0, null or undefined for "no answer yet", so an answer id of 0 is not supported.
 const hasId = (id?: ID | null): id is ID => id != null && id !== '' && id !== 0;
 
+type ResultAnswer = Pick<AnswerType, 'id' | 'correctness' | 'isCorrect'>;
+
 /**
  * One sentence for the question's outcome, or '' when there is nothing to announce yet.
- * A wrong submission is `incorrectAnswerId` or, once the correct answer is shown, the selected answer.
+ * The correct choice is found the way the indicator finds it, so an explicit `correctness`
+ * overrides the id. A wrong submission is `incorrectAnswerId` or, once the correct answer is
+ * shown, a selected answer that is not the correct one.
  * The same wrong choice cannot be submitted twice, so the text changes with every wrong attempt
  * and the live region announces each one.
  */
 export const resultMessage = (
-  answers: Array<Pick<AnswerType, 'id' | 'correctness' | 'isCorrect'>>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
+  answers: ResultAnswer[],
+  correctAnswerId?: ID | null,
+  incorrectAnswerId?: ID,
+  answerId?: ID,
 ): string => {
-  const choice = (id?: ID | null) => {
-    const index = !hasId(id) ? -1 : answers.findIndex(a => sameId(a.id, id));
-    return index < 0 || index >= ALPHABET.length ? undefined : `Choice ${ALPHABET[index]}`;
-  };
-  // Same rule as the indicator, so an explicit `correctness` overrides the id here too.
-  const correctIndex = hasId(correctAnswerId) ? answers.findIndex(a => isAnswerCorrect(a, correctAnswerId)) : -1;
-  const correct = correctIndex < 0 || correctIndex >= ALPHABET.length ? undefined : `Choice ${ALPHABET[correctIndex]}`;
-  const wrongId = hasId(incorrectAnswerId)
-    ? incorrectAnswerId
-    : hasId(correctAnswerId) && hasId(answerId) && !sameId(answerId, correctAnswerId)
-      ? answerId : undefined;
+  const indexOf = (id?: ID | null) => hasId(id) ? answers.findIndex(a => sameId(a.id, id)) : -1;
+  const label = (index: number) => index >= 0 && index < ALPHABET.length ? `Choice ${ALPHABET[index]}` : undefined;
 
-  if (wrongId !== undefined) {
-    const incorrect = choice(wrongId);
+  const correctIndex = hasId(correctAnswerId) ? answers.findIndex(a => isAnswerCorrect(a, correctAnswerId)) : -1;
+  const selectedIndex = indexOf(answerId);
+  const correct = label(correctIndex);
+
+  // A correct selection wins over an `incorrectAnswerId` left over from an earlier attempt.
+  if (correctIndex >= 0 && selectedIndex === correctIndex) { return `${correct} is correct.`; }
+
+  const wrongIndex = hasId(incorrectAnswerId) ? indexOf(incorrectAnswerId) : selectedIndex;
+  if (hasId(incorrectAnswerId) || (correctIndex >= 0 && selectedIndex >= 0)) {
+    const incorrect = label(wrongIndex);
     return [
       incorrect ? `${incorrect} is incorrect.` : 'Incorrect.',
       correct ? `The correct answer is ${correct}.` : '',
