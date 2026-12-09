@@ -17,8 +17,8 @@ type ResultAnswer = Pick<AnswerType, 'id' | 'correctness' | 'isCorrect'>;
 
 /**
  * One sentence for the question's outcome, or '' when there is nothing to announce yet.
- * The correct choice is found the way the indicator finds it, so an explicit `correctness`
- * overrides the id. A wrong submission is `incorrectAnswerId` or, once the correct answer is
+ * Correct choices are found the way the indicator finds them, so an explicit `correctness`
+ * overrides the id and more than one choice can be correct. A wrong submission is `incorrectAnswerId` or, once the correct answer is
  * shown, a selected answer that is not the correct one.
  * The same wrong choice cannot be submitted twice, so the text changes with every wrong attempt
  * and the live region announces each one.
@@ -35,9 +35,13 @@ export const resultMessage = (
   const correctIndex = hasId(correctAnswerId) ? answers.findIndex(a => isAnswerCorrect(a, correctAnswerId)) : -1;
   const selectedIndex = indexOf(answerId);
   const correct = label(correctIndex);
+  const saysCorrect = (index: number) => label(index) ? `${label(index)} is correct.` : 'Correct.';
 
-  // A correct selection wins over an `incorrectAnswerId` left over from an earlier attempt.
-  if (correctIndex >= 0 && selectedIndex === correctIndex) { return `${correct} is correct.`; }
+  // Any choice the indicator marks correct counts, and it wins over an `incorrectAnswerId` left
+  // over from an earlier attempt.
+  if (correctIndex >= 0 && selectedIndex >= 0 && isAnswerCorrect(answers[selectedIndex], correctAnswerId)) {
+    return saysCorrect(selectedIndex);
+  }
 
   const wrongIndex = hasId(incorrectAnswerId) ? indexOf(incorrectAnswerId) : selectedIndex;
   if (hasId(incorrectAnswerId) || (correctIndex >= 0 && selectedIndex >= 0)) {
@@ -47,7 +51,7 @@ export const resultMessage = (
       correct ? `The correct answer is ${correct}.` : '',
     ].filter(Boolean).join(' ');
   }
-  return correct ? `${correct} is correct.` : '';
+  return correctIndex >= 0 ? saysCorrect(correctIndex) : '';
 };
 
 export interface AnswersTableProps {

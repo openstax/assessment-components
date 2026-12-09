@@ -350,6 +350,19 @@ describe('AnswersTable', () => {
       expect(resultMessage(answers, 3, undefined, 2)).toBe('Choice B is incorrect. The correct answer is Choice A.');
     });
 
+    it('calls any choice marked correct correct, when several are', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '1.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 1, undefined, 2)).toBe('Choice B is correct.');
+      expect(resultMessage(answers, 1, undefined, 3)).toBe('Choice C is incorrect. The correct answer is Choice A.');
+    });
+
+    it('does not read an undefined label for a choice past the alphabet', () => {
+      const many = Array.from({ length: 27 }, (_, i) => ({ id: i + 1 }));
+      expect(resultMessage(many, 27, undefined, 27)).toBe('Correct.');
+      expect(resultMessage(many, 27)).toBe('Correct.');
+      expect(resultMessage(many, 1, undefined, 27)).toBe('Incorrect. The correct answer is Choice A.');
+    });
+
     it('prefers a correct selection over a leftover incorrect id', () => {
       expect(resultMessage(choices, 'c', 'b', 'c')).toBe('Choice C is correct.');
       expect(resultMessage(choices, 'c', 'b', 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
@@ -399,7 +412,7 @@ describe('AnswersTable', () => {
 
     it('names no choice beyond the alphabet', () => {
       const many = Array.from({ length: 27 }, (_, i) => ({ id: i + 1 }));
-      expect(resultMessage(many, 27)).toBe('');
+      expect(resultMessage(many, 27)).toBe('Correct.');
       expect(resultMessage(many, 27, 1)).toBe('Choice A is incorrect.');
     });
 
