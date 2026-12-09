@@ -67,6 +67,7 @@ type AnswerAnswerProps = Pick<
   'contentRenderer' |
   'labelAnswers' |
   'indicatorId' |
+  'contentId' |
   'hasCorrectAnswer' |
   'isCorrect' |
   'isIncorrect' |
@@ -80,6 +81,7 @@ const AnswerAnswer = (props: AnswerAnswerProps) => {
     contentRenderer,
     labelAnswers,
     indicatorId,
+    contentId,
     hasCorrectAnswer,
     isCorrect,
     isIncorrect,
@@ -90,13 +92,16 @@ const AnswerAnswer = (props: AnswerAnswerProps) => {
       {labelAnswers !== false && indicatorId &&
         <AnswerIndicator id={indicatorId} hasCorrectAnswer={hasCorrectAnswer} isCorrect={isCorrect}
                          isIncorrect={isIncorrect} isSelected={isSelected} />}
-      <Content className="answer-content" component={contentRenderer} html={content_html} />
+      <div id={contentId}>
+        <Content className="answer-content" component={contentRenderer} html={content_html} />
+      </div>
     </div>
   )
 }
 
 interface AnswerBodyProps extends AnswerProps {
   indicatorId?: string;
+  contentId?: string;
   isCorrect?: boolean;
   isSelected?: boolean;
   isIncorrect?: boolean;
@@ -157,6 +162,8 @@ const AnswerChoice = (props: AnswerBodyProps) => {
   const onChange = () => onChangeAnswer && onChangeAnswer(answer);
   const inputId = `${qid}-option-${iter}`;
   const indicatorId = `${inputId}-state`;
+  const letterId = `${inputId}-letter`;
+  const contentId = `${inputId}-content`;
   // Only a student's own question keeps a focusable radio after the reveal; the other types stay disabled.
   const revealed = type === 'student' && !!hasCorrectAnswer && keepFocusOnReveal;
   const hasState = labelAnswers !== false && hasIndicator({ hasCorrectAnswer, isCorrect, isIncorrect, isSelected });
@@ -185,6 +192,9 @@ const AnswerChoice = (props: AnswerBodyProps) => {
       // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps focus.
       disabled={!revealed && (disabled || !onChangeAnswer)}
       aria-disabled={revealed ? true : undefined}
+      // Named from the letter and the content only: the indicator sits inside the label, and a name
+      // taken from the label would include it and change with state.
+      aria-labelledby={`${letterId} ${contentId}`}
       aria-describedby={hasState ? indicatorId : undefined}
       aria-details={feedbackId}
     />
@@ -205,12 +215,13 @@ const AnswerChoice = (props: AnswerBodyProps) => {
         data-test-id={`answer-choice-${ALPHABET[iter]}`}
       >
       </span>
-      <StyledChoiceLabel className="answer-choice-label">{`Choice ${ALPHABET[iter]}:`}</StyledChoiceLabel>
+      <StyledChoiceLabel id={letterId} className="answer-choice-label">{`Choice ${ALPHABET[iter]}:`}</StyledChoiceLabel>
       <AnswerAnswer
         answer={answer}
         contentRenderer={contentRenderer}
         labelAnswers={labelAnswers}
         indicatorId={indicatorId}
+        contentId={contentId}
         hasCorrectAnswer={hasCorrectAnswer}
         isCorrect={isCorrect}
         isIncorrect={isIncorrect}

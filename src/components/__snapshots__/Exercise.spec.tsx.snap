@@ -696,6 +696,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                               className="answers-answer disabled answer-selected"
                             >
                               <input
+                                aria-labelledby="1234@5-option-0-letter 1234@5-option-0-content"
                                 checked={true}
                                 className="answer-input-box"
                                 disabled={true}
@@ -716,20 +717,25 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                 />
                                 <span
                                   className="c9 answer-choice-label"
+                                  id="1234@5-option-0-letter"
                                 >
                                   Choice A:
                                 </span>
                                 <div
                                   className="answer-answer"
                                 >
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "True",
+                                  <div
+                                    id="1234@5-option-0-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "True",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -746,6 +752,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                               className="answers-answer disabled"
                             >
                               <input
+                                aria-labelledby="1234@5-option-1-letter 1234@5-option-1-content"
                                 checked={false}
                                 className="answer-input-box"
                                 disabled={true}
@@ -766,20 +773,25 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                 />
                                 <span
                                   className="c9 answer-choice-label"
+                                  id="1234@5-option-1-letter"
                                 >
                                   Choice B:
                                 </span>
                                 <div
                                   className="answer-answer"
                                 >
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "False",
+                                  <div
+                                    id="1234@5-option-1-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "False",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -1665,6 +1677,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                               className="answers-answer disabled answer-selected"
                             >
                               <input
+                                aria-labelledby="1-option-0-letter 1-option-0-content"
                                 checked={true}
                                 className="answer-input-box"
                                 disabled={true}
@@ -1685,20 +1698,25 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                 />
                                 <span
                                   className="c10 answer-choice-label"
+                                  id="1-option-0-letter"
                                 >
                                   Choice A:
                                 </span>
                                 <div
                                   className="answer-answer"
                                 >
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "True",
+                                  <div
+                                    id="1-option-0-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "True",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -1715,6 +1733,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                               className="answers-answer disabled"
                             >
                               <input
+                                aria-labelledby="1-option-1-letter 1-option-1-content"
                                 checked={false}
                                 className="answer-input-box"
                                 disabled={true}
@@ -1735,20 +1754,25 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                 />
                                 <span
                                   className="c10 answer-choice-label"
+                                  id="1-option-1-letter"
                                 >
                                   Choice B:
                                 </span>
                                 <div
                                   className="answer-answer"
                                 >
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "False",
+                                  <div
+                                    id="1-option-1-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "False",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>

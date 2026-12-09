@@ -49,6 +49,7 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
         className="correct-incorrect"
       />
       <input
+        aria-labelledby="1-option-0-letter 1-option-0-content"
         checked={false}
         className="answer-input-box"
         disabled={true}
@@ -70,25 +71,30 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
         />
         <span
           className="c0 answer-choice-label"
+          id="1-option-0-letter"
         >
           Choice A:
         </span>
         <div
           className="answer-answer"
         >
-          <span
-            className="c1 answer-content"
-            dangerouslySetInnerHTML={
-              Object {
-                "__html": "<ol>
+          <div
+            id="1-option-0-content"
+          >
+            <span
+              className="c1 answer-content"
+              dangerouslySetInnerHTML={
+                Object {
+                  "__html": "<ol>
   <li>matter is moving at speeds of less than roughly 1% the speed of light,</li>
   <li>objects are too small to be seen with the naked eye, and</li>
   <li>there is the involvement of only a weak gravitational field</li>
 </ol>
 ",
+                }
               }
-            }
-          />
+            />
+          </div>
         </div>
       </label>
     </div>
@@ -108,6 +114,7 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
         className="correct-incorrect"
       />
       <input
+        aria-labelledby="1-option-1-letter 1-option-1-content"
         checked={false}
         className="answer-input-box"
         disabled={true}
@@ -129,25 +136,30 @@ exports[`AnswersTable matches tutor teacher-preview snapshot 1`] = `
         />
         <span
           className="c0 answer-choice-label"
+          id="1-option-1-letter"
         >
           Choice B:
         </span>
         <div
           className="answer-answer"
         >
-          <span
-            className="c1 answer-content"
-            dangerouslySetInnerHTML={
-              Object {
-                "__html": "<ol>
+          <div
+            id="1-option-1-content"
+          >
+            <span
+              className="c1 answer-content"
+              dangerouslySetInnerHTML={
+                Object {
+                  "__html": "<ol>
   <li>matter is moving at speeds greater than roughly 1% the speed of light,</li>
   <li>objects are large enough to be seen with the naked eye, and</li>
   <li>there is the involvement of a strong gravitational field</li>
 </ol>
 ",
+                }
               }
-            }
-          />
+            />
+          </div>
         </div>
       </label>
     </div>

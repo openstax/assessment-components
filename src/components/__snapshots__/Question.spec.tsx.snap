@@ -382,6 +382,7 @@ exports[`Question matches snapshot 1`] = `
             className="answers-answer disabled"
           >
             <input
+              aria-labelledby="1-option-0-letter 1-option-0-content"
               checked={false}
               className="answer-input-box"
               disabled={true}
@@ -402,20 +403,25 @@ exports[`Question matches snapshot 1`] = `
               />
               <span
                 className="c4 answer-choice-label"
+                id="1-option-0-letter"
               >
                 Choice A:
               </span>
               <div
                 className="answer-answer"
               >
-                <span
-                  className="c2 answer-content"
-                  dangerouslySetInnerHTML={
-                    Object {
-                      "__html": "True",
+                <div
+                  id="1-option-0-content"
+                >
+                  <span
+                    className="c2 answer-content"
+                    dangerouslySetInnerHTML={
+                      Object {
+                        "__html": "True",
+                      }
                     }
-                  }
-                />
+                  />
+                </div>
               </div>
             </label>
           </div>
@@ -432,6 +438,7 @@ exports[`Question matches snapshot 1`] = `
             className="answers-answer disabled"
           >
             <input
+              aria-labelledby="1-option-1-letter 1-option-1-content"
               checked={false}
               className="answer-input-box"
               disabled={true}
@@ -452,20 +459,25 @@ exports[`Question matches snapshot 1`] = `
               />
               <span
                 className="c4 answer-choice-label"
+                id="1-option-1-letter"
               >
                 Choice B:
               </span>
               <div
                 className="answer-answer"
               >
-                <span
-                  className="c2 answer-content"
-                  dangerouslySetInnerHTML={
-                    Object {
-                      "__html": "False",
+                <div
+                  id="1-option-1-content"
+                >
+                  <span
+                    className="c2 answer-content"
+                    dangerouslySetInnerHTML={
+                      Object {
+                        "__html": "False",
+                      }
                     }
-                  }
-                />
+                  />
+                </div>
               </div>
             </label>
           </div>

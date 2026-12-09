@@ -233,6 +233,17 @@ describe('Answer', () => {
       });
     });
 
+    it('names the radio from the letter and the content, not the whole label', () => {
+      const tree = render({ answerId: props.answer.id, correctAnswerId: props.answer.id, hasCorrectAnswer: true });
+      const [letterId, contentId] = (radio(tree)?.props['aria-labelledby'] as string).split(' ');
+
+      expect(textOf(findNode(tree, n => n.props?.id === letterId) ?? null)).toBe('Choice B:');
+      expect(findNode(findNode(tree, n => n.props?.id === contentId) ?? null, byClass('answer-content'))).toBeTruthy();
+      // the indicator is neither of the two named parts
+      expect(findNode(findNode(tree, n => n.props?.id === contentId) ?? null, n => n.props?.['aria-hidden'] === 'true'))
+        .toBeUndefined();
+    });
+
     it('exposes the choice letter as real text rather than aria-label', () => {
       const tree = render();
 
