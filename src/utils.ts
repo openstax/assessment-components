@@ -7,7 +7,7 @@ const MAX_CORRECTNESS = '1.0';
 /** Ids compare equal across string and number, so '12' and 12 are the same answer. */
 export const sameId = (a?: ID | null, b?: ID | null) => String(a) === String(b);
 
-export const isAnswerCorrect = function(answer: Answer, correctAnswerId?: ID | null) {
+export const isAnswerCorrect = function(answer: Pick<Answer, 'id' | 'correctness' | 'isCorrect'>, correctAnswerId?: ID | null) {
   // if answer does not have an id, check the isCorrect property.
   if (!(answer.id || correctAnswerId)) {
     return answer.isCorrect;

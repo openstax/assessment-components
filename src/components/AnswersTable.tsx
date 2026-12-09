@@ -2,7 +2,7 @@ import { defaultAnswerType } from "../constants";
 import { Answer as AnswerType, AnswerDisplayType, ID, ExerciseQuestionData } from "../types";
 import { Answer } from "./Answer";
 import { Feedback } from "./Feedback";
-import { ALPHABET, sameId } from "../utils";
+import { ALPHABET, isAnswerCorrect, sameId } from "../utils";
 import styled from "styled-components";
 import { mixins } from "../theme";
 
@@ -18,13 +18,15 @@ const hasId = (id?: ID | null): id is ID => id != null && id !== '' && id !== 0;
  * A wrong submission is `incorrectAnswerId` or, once the correct answer is shown, the selected answer.
  */
 export const resultMessage = (
-  answers: Array<{ id?: ID }>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
+  answers: Array<Pick<AnswerType, 'id' | 'correctness' | 'isCorrect'>>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
 ): string => {
   const choice = (id?: ID | null) => {
     const index = !hasId(id) ? -1 : answers.findIndex(a => sameId(a.id, id));
     return index < 0 || index >= ALPHABET.length ? undefined : `Choice ${ALPHABET[index]}`;
   };
-  const correct = choice(correctAnswerId);
+  // Same rule as the indicator, so an explicit `correctness` overrides the id here too.
+  const correctIndex = hasId(correctAnswerId) ? answers.findIndex(a => isAnswerCorrect(a, correctAnswerId)) : -1;
+  const correct = correctIndex < 0 || correctIndex >= ALPHABET.length ? undefined : `Choice ${ALPHABET[correctIndex]}`;
   const wrongId = hasId(incorrectAnswerId)
     ? incorrectAnswerId
     : hasId(correctAnswerId) && hasId(answerId) && !sameId(answerId, correctAnswerId)

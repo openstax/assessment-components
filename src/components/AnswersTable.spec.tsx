@@ -338,6 +338,17 @@ describe('AnswersTable', () => {
       expect(feedbackByRegion(tree)).toEqual([['Not quite.'], []]);
     });
 
+    it('names the choice the indicator marks correct when explicit correctness overrides the id', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '0.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 3, 2)).toBe('Choice B is incorrect. The correct answer is Choice A.');
+      expect(resultMessage(answers, 3)).toBe('Choice A is correct.');
+    });
+
+    it('does not name a correct choice before the correct answer is revealed', () => {
+      expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }], undefined, 2)).toBe('Choice B is incorrect.');
+      expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }])).toBe('');
+    });
+
     it('matches ids across string and number', () => {
       expect(resultMessage([{ id: 1 }, { id: 2 }], '2', '1')).toBe('Choice A is incorrect. The correct answer is Choice B.');
     });
