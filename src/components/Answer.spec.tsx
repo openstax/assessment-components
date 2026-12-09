@@ -176,6 +176,14 @@ describe('Answer', () => {
         expect(radio(tree)?.props['aria-disabled']).toBe(true);
       });
 
+      it('cancels clicks so the checked state cannot move', () => {
+        const preventDefault = jest.fn();
+        radio(render({ hasCorrectAnswer: true }))?.props.onClick({ preventDefault });
+
+        expect(preventDefault).toHaveBeenCalled();
+        expect(radio(render())?.props.onClick).toBeUndefined();
+      });
+
       it('ignores changes', () => {
         const onChangeAnswer = jest.fn();
         const tree = render({ hasCorrectAnswer: true, onChangeAnswer });

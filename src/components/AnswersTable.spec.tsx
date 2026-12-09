@@ -330,6 +330,14 @@ describe('AnswersTable', () => {
       expect(resultMessage(choices, 'c', undefined, 'c')).toBe('Choice C is correct.');
     });
 
+    it('attaches feedback by the same id comparison as the message', () => {
+      const tree = renderer.create(
+        <AnswersTable {...props} answer_id="1" incorrectAnswerId={1 as unknown as string}
+          correct_answer_id="2" feedback_html="Not quite." hasCorrectAnswer />
+      );
+      expect(feedbackByRegion(tree)).toEqual([['Not quite.'], []]);
+    });
+
     it('matches ids across string and number', () => {
       expect(resultMessage([{ id: 1 }, { id: 2 }], '2', '1')).toBe('Choice A is incorrect. The correct answer is Choice B.');
     });

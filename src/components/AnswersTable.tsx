@@ -2,7 +2,7 @@ import { defaultAnswerType } from "../constants";
 import { Answer as AnswerType, AnswerDisplayType, ID, ExerciseQuestionData } from "../types";
 import { Answer } from "./Answer";
 import { Feedback } from "./Feedback";
-import { ALPHABET } from "../utils";
+import { ALPHABET, sameId } from "../utils";
 import styled from "styled-components";
 import { mixins } from "../theme";
 
@@ -21,13 +21,13 @@ export const resultMessage = (
   answers: Array<{ id?: ID }>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
 ): string => {
   const choice = (id?: ID | null) => {
-    const index = !hasId(id) ? -1 : answers.findIndex(a => String(a.id) === String(id));
+    const index = !hasId(id) ? -1 : answers.findIndex(a => sameId(a.id, id));
     return index < 0 || index >= ALPHABET.length ? undefined : `Choice ${ALPHABET[index]}`;
   };
   const correct = choice(correctAnswerId);
   const wrongId = hasId(incorrectAnswerId)
     ? incorrectAnswerId
-    : hasId(correctAnswerId) && hasId(answerId) && String(answerId) !== String(correctAnswerId)
+    : hasId(correctAnswerId) && hasId(answerId) && !sameId(answerId, correctAnswerId)
       ? answerId : undefined;
 
   if (wrongId !== undefined) {
@@ -105,9 +105,9 @@ export const AnswersTable = (props: AnswersTableProps) => {
 
     if (show_all_feedback && answer.feedback_html) {
       html = answer.feedback_html;
-    } else if (answer.id === incorrectAnswerId && feedback_html) {
+    } else if (sameId(answer.id, incorrectAnswerId) && feedback_html) {
       html = feedback_html;
-    } else if (answer.id === correct_answer_id && correct_answer_feedback_html) {
+    } else if (sameId(answer.id, correct_answer_id) && correct_answer_feedback_html) {
       html = correct_answer_feedback_html;
     }
 

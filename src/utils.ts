@@ -4,12 +4,15 @@ export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const MAX_CORRECTNESS = '1.0';
 
+/** Ids compare equal across string and number, so '12' and 12 are the same answer. */
+export const sameId = (a?: ID | null, b?: ID | null) => String(a) === String(b);
+
 export const isAnswerCorrect = function(answer: Answer, correctAnswerId?: ID | null) {
   // if answer does not have an id, check the isCorrect property.
   if (!(answer.id || correctAnswerId)) {
     return answer.isCorrect;
   }
-  let isCorrect = answer.id === correctAnswerId;
+  let isCorrect = sameId(answer.id, correctAnswerId);
   if (answer.correctness != null) { isCorrect = (answer.correctness === MAX_CORRECTNESS); }
 
   return isCorrect;
@@ -17,7 +20,7 @@ export const isAnswerCorrect = function(answer: Answer, correctAnswerId?: ID | n
 
 export const isAnswerIncorrect = (answer: Answer, incorrectAnswerId?: ID) =>
   // Allow multiple attempts to show incorrectness without the correct_answer_id
-  answer.id === incorrectAnswerId;
+  sameId(answer.id, incorrectAnswerId);
 
 export const isAnswerChecked = (answer: Answer, answerId?: ID) =>
    answer.id == answerId;

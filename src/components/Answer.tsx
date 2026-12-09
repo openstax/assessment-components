@@ -180,6 +180,8 @@ const AnswerChoice = (props: AnswerBodyProps) => {
       id={inputId}
       name={`${qid}-options`}
       onChange={onChange}
+      // Arrow keys and label clicks arrive as clicks; cancelling them keeps a revealed radio's checked state.
+      onClick={revealed ? (e) => e.preventDefault() : undefined}
       // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps focus.
       disabled={!revealed && (disabled || !onChangeAnswer)}
       aria-disabled={revealed ? true : undefined}
