@@ -10,12 +10,14 @@ const ResultAnnouncement = styled.div`
   ${mixins.visuallyHidden()}
 `;
 
-// Hosts use '', 0, null or undefined for "no answer yet".
+// Hosts use '', 0, null or undefined for "no answer yet", so an answer id of 0 is not supported.
 const hasId = (id?: ID | null): id is ID => id != null && id !== '' && id !== 0;
 
 /**
  * One sentence for the question's outcome, or '' when there is nothing to announce yet.
  * A wrong submission is `incorrectAnswerId` or, once the correct answer is shown, the selected answer.
+ * The same wrong choice cannot be submitted twice, so the text changes with every wrong attempt
+ * and the live region announces each one.
  */
 export const resultMessage = (
   answers: Array<Pick<AnswerType, 'id' | 'correctness' | 'isCorrect'>>, correctAnswerId?: ID | null, incorrectAnswerId?: ID, answerId?: ID
@@ -133,6 +135,8 @@ export const AnswersTable = (props: AnswersTableProps) => {
     ];
   });
 
+  // Only a student's own question announces its result: for the other types the outcome is not
+  // the viewer's, and each choice's state is still read through its radio's description.
   const announce = type === 'student' && labelAnswers !== false && !previewMode;
 
   return (

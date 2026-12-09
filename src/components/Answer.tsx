@@ -189,7 +189,8 @@ const AnswerChoice = (props: AnswerBodyProps) => {
       onChange={onChange}
       // Arrow keys and label clicks arrive as clicks; cancelling them keeps a revealed radio's checked state.
       onClick={revealed ? (e) => e.preventDefault() : undefined}
-      // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps focus.
+      // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps
+      // focus. The `disabled` prop is ignored then: completing a question turns choices off.
       disabled={!revealed && (disabled || !onChangeAnswer)}
       aria-disabled={revealed ? true : undefined}
       // Named from the letter and the content only: the indicator sits inside the label, and a name
