@@ -132,6 +132,43 @@ describe('Question', () => {
     });
   });
 
+  describe('selectable answer styling', () => {
+    it('shows the focus outline whether or not the correct answer is revealed', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      act(() => { ReactDOM.render(<Question {...props} correct_answer_id="1" />, container); });
+
+      const selectors = Array.from(document.styleSheets)
+        .flatMap(sheet => Array.from(sheet.cssRules) as CSSStyleRule[])
+        .filter(rule => rule.style?.getPropertyValue('outline-style') === 'solid')
+        .map(rule => rule.selectorText);
+
+      expect(selectors.some(sel => sel.includes('.answer-input-box:focus-visible')
+        && !sel.includes('has-correct-answer'))).toBe(true);
+
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    });
+
+    // jsdom cannot evaluate :not() against live state, so the rule is checked as written.
+    it('applies the pointer and hover style only to radios that are neither disabled nor aria-disabled', () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      act(() => { ReactDOM.render(<Question {...props} />, container); });
+
+      const selectors = Array.from(document.styleSheets)
+        .flatMap(sheet => Array.from(sheet.cssRules) as CSSStyleRule[])
+        .filter(rule => rule.style?.getPropertyValue('cursor') === 'pointer')
+        .map(rule => rule.selectorText);
+
+      expect(selectors.join(' | '))
+        .toContain('.answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label');
+
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    });
+  });
+
   it('renders exercise uid', () => {
     expect(sectionText(render({ exercise_uid: '1@1' }), 'exercise-uid')).toBe('1@1');
     expect(sectionText(render(), 'exercise-uid')).toBeUndefined();

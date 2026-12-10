@@ -1,4 +1,4 @@
-import { AnswersTable, AnswersTableProps } from './AnswersTable';
+import { AnswersTable, AnswersTableProps, resultMessage } from './AnswersTable';
 import renderer, { ReactTestRenderer } from 'react-test-renderer';
 import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
@@ -249,7 +249,7 @@ describe('AnswersTable', () => {
   it('follows every answer with its live region, so a live region always closes the table', () => {
     // the spacing rules in Question find the last answer and its feedback by this shape
     const table = findNode(render(), byClass('answers-table'));
-    const kinds = (table?.children || []).map(child => (
+    const kinds = (table?.children || []).filter(child => !(isJson(child) && byClass('answers-result-live')(child))).map(child => (
       isJson(child) && byClass('question-feedback-live-region')(child) ? 'live-region'
         : isJson(child) && byClass('openstax-answer')(child) ? 'answer' : 'other'
     ));
@@ -302,5 +302,154 @@ describe('AnswersTable', () => {
       <AnswersTable {...props} />
     );
     expect(tree.root.findAllByType(Answer)[0].props.answer.question_id).toEqual(1);
+  });
+
+  describe('result announcement', () => {
+    const choices = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    const region = (overrides: Partial<AnswersTableProps> = {}) => findNode(
+      renderer.create(<AnswersTable {...props} {...overrides} />).toJSON(), byClass('answers-result-live')
+    );
+
+    it('builds one message from the final state', () => {
+      expect(resultMessage(choices)).toBe('');
+      expect(resultMessage(choices, 'c')).toBe('Choice C is correct.');
+      expect(resultMessage(choices, null, 'b')).toBe('Choice B is incorrect.');
+      expect(resultMessage(choices, 'c', 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+      expect(resultMessage(choices, 'zzz', 'qqq')).toBe('Incorrect.');
+    });
+
+    it.each(['', 0, null, undefined])('announces nothing for the unset value %p', (unset) => {
+      const ids = [{ id: 1 }, { id: 2 }];
+      expect(resultMessage(ids, unset as never, unset as never, unset as never)).toBe('');
+      // a successful submission is not reported as incorrect
+      expect(resultMessage(ids, 2, unset as never)).toBe('Choice B is correct.');
+    });
+
+    it('names the selected answer as incorrect when only the correct answer is known', () => {
+      expect(resultMessage(choices, 'c', undefined, 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+      expect(resultMessage(choices, 'c', undefined, 'c')).toBe('Choice C is correct.');
+    });
+
+    it('attaches feedback by the same id comparison as the message', () => {
+      const tree = renderer.create(
+        <AnswersTable {...props} answer_id="1" incorrectAnswerId={1 as unknown as string}
+          correct_answer_id="2" feedback_html="Not quite." hasCorrectAnswer />
+      );
+      expect(feedbackByRegion(tree)).toEqual([['Not quite.'], []]);
+    });
+
+    it('names the choice the indicator marks correct when explicit correctness overrides the id', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '0.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 3, 2)).toBe('Choice B is incorrect. The correct answer is Choice A.');
+      expect(resultMessage(answers, 3)).toBe('Choice A is correct.');
+    });
+
+    it('calls a selected answer correct when explicit correctness marks it, whatever the correct id says', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '0.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 3, undefined, 1)).toBe('Choice A is correct.');
+      expect(resultMessage(answers, 3, undefined, 2)).toBe('Choice B is incorrect. The correct answer is Choice A.');
+    });
+
+    it('calls any choice marked correct correct, when several are', () => {
+      const answers = [{ id: 1, correctness: '1.0' }, { id: 2, correctness: '1.0' }, { id: 3, correctness: '0.0' }];
+      expect(resultMessage(answers, 1, undefined, 2)).toBe('Choice B is correct.');
+      expect(resultMessage(answers, 1, undefined, 3)).toBe('Choice C is incorrect. The correct answer is Choice A.');
+    });
+
+    it('does not read an undefined label for a choice past the alphabet', () => {
+      const many = Array.from({ length: 27 }, (_, i) => ({ id: i + 1 }));
+      expect(resultMessage(many, 27, undefined, 27)).toBe('Correct.');
+      expect(resultMessage(many, 27)).toBe('Correct.');
+      expect(resultMessage(many, 1, undefined, 27)).toBe('Incorrect. The correct answer is Choice A.');
+    });
+
+    it('prefers a correct selection over a leftover incorrect id', () => {
+      expect(resultMessage(choices, 'c', 'b', 'c')).toBe('Choice C is correct.');
+      expect(resultMessage(choices, 'c', 'b', 'b')).toBe('Choice B is incorrect. The correct answer is Choice C.');
+    });
+
+    it('does not name a correct choice before the correct answer is revealed', () => {
+      expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }], undefined, 2)).toBe('Choice B is incorrect.');
+      expect(resultMessage([{ id: 1, correctness: '1.0' }, { id: 2 }])).toBe('');
+    });
+
+    it('matches ids across string and number', () => {
+      expect(resultMessage([{ id: 1 }, { id: 2 }], '2', '1')).toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
+    it('renders one empty polite status region before there is a result', () => {
+      const live = region();
+      expect(live?.props.role).toBe('status');
+      expect(live?.props['aria-live']).toBe('polite');
+      expect(live?.props['aria-atomic']).toBe('true');
+      expect(textOf(live ?? null)).toBe('');
+    });
+
+    it('is the only status region in the table', () => {
+      const tree = renderer.create(
+        <AnswersTable {...props} answer_id="1" correct_answer_id="2" incorrectAnswerId="1" hasCorrectAnswer />
+      ).toJSON();
+      expect(findAllNodes(tree, n => n.props?.role === 'status').length).toBe(1);
+    });
+
+    it('announces the final wrong answer with the correct choice, in one update', () => {
+      const tree = renderer.create(<AnswersTable {...props} answer_id="1" incorrectAnswerId="1" />);
+      const text = () => textOf(findNode(tree.toJSON(), byClass('answers-result-live')) ?? null);
+      expect(text()).toBe('Choice A is incorrect.');
+
+      renderer.act(() => {
+        tree.update(
+          <AnswersTable {...props} answer_id="1" incorrectAnswerId="1" correct_answer_id="2" hasCorrectAnswer />
+        );
+      });
+      expect(text()).toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
+    it('announces a correct answer', () => {
+      expect(textOf(region({ answer_id: '2', correct_answer_id: '2', hasCorrectAnswer: true }) ?? null))
+        .toBe('Choice B is correct.');
+    });
+
+    it('names no choice beyond the alphabet', () => {
+      const many = Array.from({ length: 27 }, (_, i) => ({ id: i + 1 }));
+      expect(resultMessage(many, 27)).toBe('Correct.');
+      expect(resultMessage(many, 27, 1)).toBe('Choice A is incorrect.');
+    });
+
+    it('is not rendered for non-student types', () => {
+      ['teacher-review', 'teacher-preview', 'student-mpp'].forEach(type =>
+        expect(region({ type: type as AnswersTableProps['type'] })).toBeUndefined());
+    });
+
+    it('already holds the message when mounted after the answer was revealed', () => {
+      expect(textOf(region({ correct_answer_id: '2', incorrectAnswerId: '1', hasCorrectAnswer: true }) ?? null))
+        .toBe('Choice A is incorrect. The correct answer is Choice B.');
+    });
+
+    it('is not rendered in preview mode or when answers are not labelled', () => {
+      expect(region({ previewMode: true })).toBeUndefined();
+      expect(region({ labelAnswers: false })).toBeUndefined();
+    });
+  });
+
+  describe('radios after the correct answer is revealed', () => {
+    const inputs = (overrides: Partial<AnswersTableProps>) => findAllNodes(
+      renderer.create(<AnswersTable {...props} {...overrides} />).toJSON(), n => n.type === 'input'
+    );
+    const completed = { answer_id: '1', incorrectAnswerId: '1', correct_answer_id: '2', hasCorrectAnswer: true };
+
+    it('stay focusable when completion turns choices off', () => {
+      inputs({ ...completed, choicesEnabled: false }).forEach(input => {
+        expect(input.props.disabled).toBe(false);
+        expect(input.props['aria-disabled']).toBe(true);
+      });
+    });
+
+    it('stay disabled in preview mode', () => {
+      inputs({ ...completed, choicesEnabled: false, previewMode: true }).forEach(input => {
+        expect(input.props.disabled).toBe(true);
+        expect(input.props['aria-disabled']).toBeUndefined();
+      });
+    });
   });
 });

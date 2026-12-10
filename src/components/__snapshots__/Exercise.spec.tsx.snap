@@ -335,15 +335,15 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
   transition: color 0.1s ease-in-out;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
   cursor: pointer;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover {
   font-weight: bold;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover .answer-letter-wrapper::before {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover .answer-letter-wrapper::before {
   color: #026AA1;
   border-color: #026AA1;
 }
@@ -360,18 +360,18 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
   width: 1px;
 }
 
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: #026AA1;
+}
+
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label .answer-letter-wrapper::before,
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label:hover .answer-letter-wrapper::before {
   color: #fff;
   border-color: #026AA1;
   background-color: #026AA1;
-}
-
-.c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
-  outline-style: solid;
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #026AA1;
 }
 
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-selected .answer-label .answer-letter-wrapper::before,
@@ -696,6 +696,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                               className="answers-answer disabled answer-selected"
                             >
                               <input
+                                aria-labelledby="1234@5-option-0-letter 1234@5-option-0-content"
                                 checked={true}
                                 className="answer-input-box"
                                 disabled={true}
@@ -716,6 +717,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                 />
                                 <span
                                   className="c9 answer-choice-label"
+                                  id="1234@5-option-0-letter"
                                 >
                                   Choice A:
                                 </span>
@@ -723,19 +725,17 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                   className="answer-answer"
                                 >
                                   <div
-                                    aria-atomic="true"
-                                    aria-live="polite"
-                                    className="answer-indicator-live"
-                                    role="status"
-                                  />
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "True",
+                                    id="1234@5-option-0-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "True",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -752,6 +752,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                               className="answers-answer disabled"
                             >
                               <input
+                                aria-labelledby="1234@5-option-1-letter 1234@5-option-1-content"
                                 checked={false}
                                 className="answer-input-box"
                                 disabled={true}
@@ -772,6 +773,7 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                 />
                                 <span
                                   className="c9 answer-choice-label"
+                                  id="1234@5-option-1-letter"
                                 >
                                   Choice B:
                                 </span>
@@ -779,19 +781,17 @@ exports[`Exercise with overlay rendering matches snapshot with previewMode 1`] =
                                   className="answer-answer"
                                 >
                                   <div
-                                    aria-atomic="true"
-                                    aria-live="polite"
-                                    className="answer-indicator-live"
-                                    role="status"
-                                  />
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "False",
+                                    id="1234@5-option-1-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "False",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -1010,7 +1010,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-top: 0;
 }
 
-.c11 {
+.c12 {
   background-color: #D4450C;
   color: #ffffff;
   font-size: 1.6rem;
@@ -1038,21 +1038,33 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   box-shadow: 0px 2px 4px rgba(0,0,0,0.2);
 }
 
-.c11:not([disabled]):not([aria-disabled="true"]) {
+.c12:not([disabled]):not([aria-disabled="true"]) {
   cursor: pointer;
 }
 
-.c11:not([disabled]):not([aria-disabled="true"]):hover {
+.c12:not([disabled]):not([aria-disabled="true"]):hover {
   background: #BE3C08;
 }
 
-.c11:not([disabled]):not([aria-disabled="true"]):active {
+.c12:not([disabled]):not([aria-disabled="true"]):active {
   background: #B03808;
 }
 
-.c11:disabled,
-.c11[aria-disabled="true"] {
+.c12:disabled,
+.c12[aria-disabled="true"] {
   opacity: 0.4;
+}
+
+.c10 {
+  -webkit-clip: rect(0 0 0 0);
+  clip: rect(0 0 0 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .c9 {
@@ -1196,15 +1208,15 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   transition: color 0.1s ease-in-out;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
   cursor: pointer;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover {
   font-weight: bold;
 }
 
-.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]) ~ .answer-label:hover .answer-letter-wrapper::before {
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label:hover .answer-letter-wrapper::before {
   color: #026AA1;
   border-color: #026AA1;
 }
@@ -1221,18 +1233,18 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   width: 1px;
 }
 
+.c7.openstax-question:not(.openstax-question-preview) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: #026AA1;
+}
+
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label .answer-letter-wrapper::before,
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:checked + .answer-label:hover .answer-letter-wrapper::before {
   color: #fff;
   border-color: #026AA1;
   background-color: #026AA1;
-}
-
-.c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-input-box:focus-visible + .answer-label .answer-letter-wrapper::before {
-  outline-style: solid;
-  outline-width: 2px;
-  outline-offset: 2px;
-  outline-color: #026AA1;
 }
 
 .c7.openstax-question:not(.openstax-question-preview):not(.has-correct-answer) .answer-selected .answer-label .answer-letter-wrapper::before,
@@ -1365,7 +1377,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-top: 20px;
 }
 
-.c10 {
+.c11 {
   padding: 0 var(--step-card-gutter) var(--step-card-gutter-bottom);
   border-top: 1px solid #d5d5d5;
   display: -webkit-box;
@@ -1384,19 +1396,19 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   overflow: auto;
 }
 
-.c10 > * {
+.c11 > * {
   -webkit-box-flex: 1;
   -webkit-flex-grow: 1;
   -ms-flex-positive: 1;
   flex-grow: 1;
 }
 
-.c10 button {
+.c11 button {
   width: 160px;
   height: 48px;
 }
 
-.c10 .step-card-footer-inner {
+.c11 .step-card-footer-inner {
   padding-top: 32px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1409,16 +1421,16 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   gap: 1.6rem;
 }
 
-.c10 .points {
+.c11 .points {
   overflow-wrap: anywhere;
 }
 
-.c10 .points .attempts-left {
+.c11 .points .attempts-left {
   color: #B03808;
   font-weight: bold;
 }
 
-.c10 .controls {
+.c11 .controls {
   display: -webkit-box;
   display: -webkit-flex;
   display: -ms-flexbox;
@@ -1434,12 +1446,12 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-left: auto;
 }
 
-.c10 .controls:focus-visible {
+.c11 .controls:focus-visible {
   outline-offset: -2px;
 }
 
-.c10 .controls button:has(~ button),
-.c10 .controls button + button {
+.c11 .controls button:has(~ button),
+.c11 .controls button + button {
   -webkit-flex-shrink: 1;
   -ms-flex-negative: 1;
   flex-shrink: 1;
@@ -1550,7 +1562,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
 }
 
 @media (max-width:600px) {
-  .c10 .step-card-footer-inner {
+  .c11 .step-card-footer-inner {
     -webkit-flex-wrap: wrap;
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;
@@ -1558,14 +1570,14 @@ exports[`Exercise with question state data matches snapshot 1`] = `
 }
 
 @media (min-width:1000px) {
-  .c10 {
+  .c11 {
     padding: 0 var(--step-card-gutter) 32px;
     -webkit-flex-wrap: nowrap;
     -ms-flex-wrap: nowrap;
     flex-wrap: nowrap;
   }
 
-  .c10 .points {
+  .c11 .points {
     max-width: 400px;
   }
 }
@@ -1651,12 +1663,21 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                           role="radiogroup"
                         >
                           <div
+                            aria-atomic="true"
+                            aria-live="polite"
+                            className="c9 answers-result-live"
+                            role="status"
+                          >
+                            
+                          </div>
+                          <div
                             className="openstax-answer"
                           >
                             <div
                               className="answers-answer disabled answer-selected"
                             >
                               <input
+                                aria-labelledby="1-option-0-letter 1-option-0-content"
                                 checked={true}
                                 className="answer-input-box"
                                 disabled={true}
@@ -1676,7 +1697,8 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                   data-test-id="answer-choice-A"
                                 />
                                 <span
-                                  className="c9 answer-choice-label"
+                                  className="c10 answer-choice-label"
+                                  id="1-option-0-letter"
                                 >
                                   Choice A:
                                 </span>
@@ -1684,19 +1706,17 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                   className="answer-answer"
                                 >
                                   <div
-                                    aria-atomic="true"
-                                    aria-live="polite"
-                                    className="answer-indicator-live"
-                                    role="status"
-                                  />
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "True",
+                                    id="1-option-0-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "True",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -1713,6 +1733,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                               className="answers-answer disabled"
                             >
                               <input
+                                aria-labelledby="1-option-1-letter 1-option-1-content"
                                 checked={false}
                                 className="answer-input-box"
                                 disabled={true}
@@ -1732,7 +1753,8 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                   data-test-id="answer-choice-B"
                                 />
                                 <span
-                                  className="c9 answer-choice-label"
+                                  className="c10 answer-choice-label"
+                                  id="1-option-1-letter"
                                 >
                                   Choice B:
                                 </span>
@@ -1740,19 +1762,17 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                                   className="answer-answer"
                                 >
                                   <div
-                                    aria-atomic="true"
-                                    aria-live="polite"
-                                    className="answer-indicator-live"
-                                    role="status"
-                                  />
-                                  <span
-                                    className="c4 answer-content"
-                                    dangerouslySetInnerHTML={
-                                      Object {
-                                        "__html": "False",
+                                    id="1-option-1-content"
+                                  >
+                                    <span
+                                      className="c4 answer-content"
+                                      dangerouslySetInnerHTML={
+                                        Object {
+                                          "__html": "False",
+                                        }
                                       }
-                                    }
-                                  />
+                                    />
+                                  </div>
                                 </div>
                               </label>
                             </div>
@@ -1768,7 +1788,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                   </div>
                 </div>
                 <div
-                  className="c10 step-card-footer"
+                  className="c11 step-card-footer"
                 >
                   <div
                     className="step-card-footer-inner"
@@ -1781,7 +1801,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                       tabIndex={-1}
                     >
                       <button
-                        className="c11"
+                        className="c12"
                         data-test-id="continue-btn"
                         onClick={[Function]}
                       >

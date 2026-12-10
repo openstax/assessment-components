@@ -90,7 +90,7 @@ const StyledQuestion = styled.div<CompactDisplayProps>`
     }
 
     // a selectable answer
-    .answer-input-box:not([disabled]) ~ .answer-label {
+    .answer-input-box:not([disabled]):not([aria-disabled="true"]) ~ .answer-label {
       cursor: pointer;
 
       &:hover {
@@ -100,6 +100,13 @@ const StyledQuestion = styled.div<CompactDisplayProps>`
 
     .answer-input-box {
       ${mixins.visuallyHidden()}
+
+      &:focus-visible + .answer-label .answer-letter-wrapper::before {
+        outline-style: solid;
+        outline-width: 2px;
+        outline-offset: 2px;
+        outline-color: ${colors.answer.checked};
+      }
     }
 
     // a selected answer
@@ -109,15 +116,6 @@ const StyledQuestion = styled.div<CompactDisplayProps>`
           + .answer-label,
           + .answer-label:hover {
             ${mixins.answerChecked()};
-          }
-        }
-
-        &:focus-visible {
-          + .answer-label .answer-letter-wrapper::before {
-            outline-style: solid;
-            outline-width: 2px;
-            outline-offset: 2px;
-            outline-color: ${colors.answer.checked};
           }
         }
       }

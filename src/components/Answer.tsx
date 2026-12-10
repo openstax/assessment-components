@@ -19,18 +19,24 @@ const StyledAnswerIndicator = styled.div<{ state: boolean }>`
   font-weight: bold;
 `;
 
+interface IndicatorState {
+  hasCorrectAnswer?: boolean;
+  isCorrect?: boolean;
+  isIncorrect?: boolean;
+  isSelected?: boolean;
+}
+
 // Annoyingly, sometimes the incorrect answer is only signaled via hasCorrectAnswer and isSelected (not isIncorrect)
-const AnswerIndicator = (
-  { hasCorrectAnswer, isCorrect, isIncorrect, isSelected }: {
-    hasCorrectAnswer?:boolean; isCorrect?: boolean; isIncorrect?: boolean; isSelected?: boolean
-  }
-) => {
-  if (!isCorrect && !isIncorrect && (!isSelected || !hasCorrectAnswer)) { return null; }
+const hasIndicator = ({ hasCorrectAnswer, isCorrect, isIncorrect, isSelected }: IndicatorState) =>
+  !!isCorrect || !!isIncorrect || (!!isSelected && !!hasCorrectAnswer);
 
-  const text = `${isCorrect ? 'Correct' : 'Incorrect'} Answer`;
+// Hidden from the label's name so the name does not change with state. The radio reads it as its
+// description through aria-describedby, which still finds hidden elements.
+const AnswerIndicator = ({ id, ...state }: IndicatorState & { id: string }) => {
+  if (!hasIndicator(state)) { return null; }
 
-  return <StyledAnswerIndicator state={!!isCorrect}>
-    <span>{text}</span>
+  return <StyledAnswerIndicator id={id} aria-hidden="true" state={!!state.isCorrect}>
+    <span>{`${state.isCorrect ? 'Correct' : 'Incorrect'} Answer`}</span>
   </StyledAnswerIndicator>;
 };
 
@@ -51,6 +57,8 @@ export interface AnswerProps {
   contentRenderer?: JSX.Element;
   labelAnswers?: boolean;
   feedbackId?: string;
+  /** Once the correct answer is shown, keep the radio focusable (aria-disabled) instead of disabled. Default true. */
+  keepFocusOnReveal?: boolean;
 }
 
 type AnswerAnswerProps = Pick<
@@ -58,6 +66,8 @@ type AnswerAnswerProps = Pick<
   'answer' |
   'contentRenderer' |
   'labelAnswers' |
+  'indicatorId' |
+  'contentId' |
   'hasCorrectAnswer' |
   'isCorrect' |
   'isIncorrect' |
@@ -70,6 +80,8 @@ const AnswerAnswer = (props: AnswerAnswerProps) => {
     answer: { content_html },
     contentRenderer,
     labelAnswers,
+    indicatorId,
+    contentId,
     hasCorrectAnswer,
     isCorrect,
     isIncorrect,
@@ -77,29 +89,19 @@ const AnswerAnswer = (props: AnswerAnswerProps) => {
   } = props;
   return (
     <div className="answer-answer">
-      {/*
-        The live region wraps only the indicator. It must not wrap the answer content: browsers
-        skip subtrees whose role does not support name-from-contents when computing the accessible
-        name of the enclosing label, so a role="status" around the content erases the answer text
-        from the radio's accessible name. It is rendered unconditionally (even while the indicator
-        itself is null) because a live region has to be present before it changes to be announced.
-      */}
-      {labelAnswers !== false &&
-        <div
-          className="answer-indicator-live"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <AnswerIndicator hasCorrectAnswer={hasCorrectAnswer} isCorrect={isCorrect}
-                           isIncorrect={isIncorrect} isSelected={isSelected} />
-        </div>}
-      <Content className="answer-content" component={contentRenderer} html={content_html} />
+      {labelAnswers !== false && indicatorId &&
+        <AnswerIndicator id={indicatorId} hasCorrectAnswer={hasCorrectAnswer} isCorrect={isCorrect}
+                         isIncorrect={isIncorrect} isSelected={isSelected} />}
+      <div id={contentId}>
+        <Content className="answer-content" component={contentRenderer} html={content_html} />
+      </div>
     </div>
   )
 }
 
 interface AnswerBodyProps extends AnswerProps {
+  indicatorId?: string;
+  contentId?: string;
   isCorrect?: boolean;
   isSelected?: boolean;
   isIncorrect?: boolean;
@@ -153,10 +155,18 @@ const AnswerChoice = (props: AnswerBodyProps) => {
     isIncorrect,
     hasCorrectAnswer,
     labelAnswers = true,
+    keepFocusOnReveal = true,
   } = props;
   let onChangeAnswer: AnswerProps['onChangeAnswer'];
 
   const onChange = () => onChangeAnswer && onChangeAnswer(answer);
+  const inputId = `${qid}-option-${iter}`;
+  const indicatorId = `${inputId}-state`;
+  const letterId = `${inputId}-letter`;
+  const contentId = `${inputId}-content`;
+  // Only a student's own question keeps a focusable radio after the reveal; the other types stay disabled.
+  const revealed = type === 'student' && !!hasCorrectAnswer && keepFocusOnReveal;
+  const hasState = labelAnswers !== false && hasIndicator({ hasCorrectAnswer, isCorrect, isIncorrect, isSelected });
 
   if (!hasCorrectAnswer
     && (type !== 'teacher-review')
@@ -174,15 +184,24 @@ const AnswerChoice = (props: AnswerBodyProps) => {
       type="radio"
       className="answer-input-box"
       checked={isSelected}
-      id={`${qid}-option-${iter}`}
+      id={inputId}
       name={`${qid}-options`}
       onChange={onChange}
-      disabled={disabled || !onChangeAnswer}
+      // Arrow keys and label clicks arrive as clicks; cancelling them keeps a revealed radio's checked state.
+      onClick={revealed ? (e) => e.preventDefault() : undefined}
+      // Once the answer is revealed the radio is aria-disabled, not disabled, so a focused radio keeps
+      // focus. The `disabled` prop is ignored then: completing a question turns choices off.
+      disabled={!revealed && (disabled || !onChangeAnswer)}
+      aria-disabled={revealed ? true : undefined}
+      // Named from the letter and the content only: the indicator sits inside the label, and a name
+      // taken from the label would include it and change with state.
+      aria-labelledby={`${letterId} ${contentId}`}
+      aria-describedby={hasState ? indicatorId : undefined}
       aria-details={feedbackId}
     />
     <label
       onKeyPress={onKeyPress}
-      htmlFor={`${qid}-option-${iter}`}
+      htmlFor={inputId}
       className="answer-label">
       {/*
         The visible letter bubble is drawn with a ::before on data-answer-choice, so the span has no
@@ -197,11 +216,13 @@ const AnswerChoice = (props: AnswerBodyProps) => {
         data-test-id={`answer-choice-${ALPHABET[iter]}`}
       >
       </span>
-      <StyledChoiceLabel className="answer-choice-label">{`Choice ${ALPHABET[iter]}:`}</StyledChoiceLabel>
+      <StyledChoiceLabel id={letterId} className="answer-choice-label">{`Choice ${ALPHABET[iter]}:`}</StyledChoiceLabel>
       <AnswerAnswer
         answer={answer}
         contentRenderer={contentRenderer}
         labelAnswers={labelAnswers}
+        indicatorId={indicatorId}
+        contentId={contentId}
         hasCorrectAnswer={hasCorrectAnswer}
         isCorrect={isCorrect}
         isIncorrect={isIncorrect}

@@ -1,7 +1,7 @@
 import { ExercisePreview, ExercisePreviewProps } from './ExercisePreview';
 import renderer from 'react-test-renderer';
 import { ExerciseData, QuestionState } from '../types';
-import { byClass, findAllNodes, textOf } from '../test/utils';
+import { findAllNodes, textOf } from '../test/utils';
 
 describe('ExercisePreview', () => {
   describe('using step data', () => {
@@ -177,9 +177,9 @@ describe('ExercisePreview', () => {
     const checkedAnswers = (tree: ReturnType<typeof render>) =>
       findAllNodes(tree, node => node.type === 'input').map(input => !!input.props.checked);
 
-    // labelAnswers is what turns on the Correct/Incorrect indicator and its live region
+    // labelAnswers is what turns on the Correct/Incorrect indicator
     const indicators = (tree: ReturnType<typeof render>) =>
-      findAllNodes(tree, byClass('answer-indicator-live')).map(textOf);
+      findAllNodes(tree, node => /-state$/.test(node.props?.id ?? '')).map(textOf);
 
     it('does not mark the chosen answer unless asked', () => {
       expect(checkedAnswers(render({ showChosenAnswer: false }))).toEqual([false, false]);
@@ -190,11 +190,10 @@ describe('ExercisePreview', () => {
     });
 
     it('labels answers only when asked', () => {
-      // the default: no indicator, and so no live region to announce one
       expect(indicators(render({ showChosenAnswer: true }))).toEqual([]);
 
       expect(indicators(render({ showChosenAnswer: true, labelAnswers: true })))
-        .toEqual(['Correct Answer', '']);
+        .toEqual(['Correct Answer']);
     });
   });
 });
