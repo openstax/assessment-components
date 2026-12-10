@@ -55,6 +55,7 @@ function createMediaModalPortal() {
       if (!isOpen || typeof document === 'undefined') return;
       const onKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape' || e.key === 'Esc') {
+          e.preventDefault();
           setIsOpen(false);
         }
       };
