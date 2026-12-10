@@ -1,6 +1,6 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
-import { colors } from '../theme';
+import { colors, mixins } from '../theme';
 import { Answer as AnswerData, ExerciseQuestionData, ID, QuestionBodyState } from '../types';
 import { countCharacters, formatTimestamp, numberfyId, showMoreLabel } from '../utils';
 import { CompactDisplayProps } from './compactDisplay';
@@ -38,7 +38,9 @@ const InfoRow = styled.div<{ hasChildren: boolean }>`
   margin-top: 8px;
   display: flex;
   justify-content: ${props => props.hasChildren ? 'space-between' : 'flex-end'};
-  line-height: 1.6rem;
+  font-size: calc(1.4em / 1.8);
+  /* a multiple of the font size, so the lines keep their spacing when the text is scaled */
+  line-height: 1.15;
 
   &:not(:last-child) {
     margin-bottom: 8px;
@@ -49,13 +51,8 @@ const InfoRow = styled.div<{ hasChildren: boolean }>`
     color: ${colors.palette.danger};
   }
 
-  div > span {
-    font-size: calc(1.4em / 1.8);
-    line-height: 16px;
-
-    + span {
-      margin-left: 1rem;
-    }
+  div > span + span {
+    margin-left: 1rem;
   }
 
   .last-submitted + * {
@@ -64,6 +61,21 @@ const InfoRow = styled.div<{ hasChildren: boolean }>`
 
   color: ${colors.palette.neutralThin};
 `;
+
+const StatusAnnouncement = styled.div`
+  ${mixins.visuallyHidden()}
+`;
+
+type LimitState = 'under' | 'reached' | 'over';
+
+// Spoken times include seconds, so two saves in the same minute are announced as different messages.
+const spokenTime = (timestamp: string | number) =>
+  new Date(timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+
+const LIMIT_ANNOUNCEMENTS = {
+  reached: 'Character limit reached',
+  over: 'Character limit exceeded',
+};
 
 export const FreeResponseTextArea = styled.textarea`
   display: block;
@@ -139,13 +151,16 @@ const ReadMoreButton = styled.button.attrs({
 
 const ResponseGradingLayout = styled.div`
   display: flex;
+  /* the grading panel drops below the answer when they do not fit side by side, at a narrow width or a large text size */
+  flex-wrap: wrap;
   gap: 2rem;
   align-items: flex-start;
   margin-top: 2.5rem;
 `;
 
 const ResponseColumn = styled.div`
-  flex: 1;
+  flex: 1 1 24rem;
+  min-width: 0;
 `;
 
 const UnansweredText = styled.p`
@@ -286,6 +301,25 @@ const FreeResponseBody = React.forwardRef((
   const isEmpty = (free_response || '').trim().length === 0;
   const canSubmit = !isOverCharacterLimit && !isEmpty;
 
+  // Two regions, so a change to one does not repeat the other. Each is on the page empty from the first render,
+  // and its text follows the current state. Both stay empty until the learner types in this question.
+  const limitState: LimitState = isOverCharacterLimit ? 'over' : characterCount >= characterLimit ? 'reached' : 'under';
+  const [typed, setTyped] = React.useState<{ questionId: ID; textThen?: string; edited?: boolean; draftTimestampThen?: string | number }>();
+  // Another question starts over, and does not come back if the learner returns to this one.
+  // Setting state while rendering re-renders at once, before anything is shown.
+  if (typed !== undefined && typed.questionId !== question.id) { setTyped(undefined); }
+  const typedHere = typed?.questionId === question.id ? typed : undefined;
+  const savedSinceTyping = typedHere !== undefined && draftTimestamp !== undefined
+    && draftTimestamp !== typedHere.draftTimestampThen;
+  // The host may apply the first edit a render after it is noted, so the limit is news only once the text differs.
+  // Once it has, it stays so, even if the learner retypes the original text.
+  const textChanged = typedHere !== undefined && (typedHere.edited || free_response !== typedHere.textThen);
+  if (typedHere !== undefined && textChanged && !typedHere.edited) { setTyped({ ...typedHere, edited: true }); }
+  const limitAnnouncement = textChanged && limitState !== 'under' ? LIMIT_ANNOUNCEMENTS[limitState] : '';
+  const draftAnnouncement = savedSinceTyping && draftTimestamp !== undefined
+    ? `Draft saved at ${spokenTime(draftTimestamp)}`
+    : '';
+
   const { onStatusChange } = props;
   React.useLayoutEffect(() => {
     if (onStatusChange) { onStatusChange({ canSubmit, dirty: textHasChanged }); }
@@ -339,6 +373,7 @@ const FreeResponseBody = React.forwardRef((
   const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> = (e) => {
     // Students may type or paste past the character limit; submission is blocked instead of truncating
     const value = e.target.value;
+    if (typedHere === undefined) { setTyped({ questionId: question.id, textThen: free_response, draftTimestampThen: draftTimestamp }); }
     const valueIsEmpty = value.trim().length === 0;
     const valueIsOverLimit = countCharacters(value) > characterLimit;
 
@@ -387,6 +422,8 @@ const FreeResponseBody = React.forwardRef((
 
   const infoRow = !previewMode && (
     <InfoRow hasChildren={!!responseStatus}>
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{limitAnnouncement}</StatusAnnouncement>
+      <StatusAnnouncement role="status" aria-live="polite" aria-atomic="true">{draftAnnouncement}</StatusAnnouncement>
       {responseStatus && <div><span className="last-submitted">{responseStatus}</span></div>}
       <div id={countId}>
         {characterCount >= characterLimit && <span className="character-limit-error-info">Character limit reached</span>}
@@ -407,6 +444,7 @@ const FreeResponseBody = React.forwardRef((
   );
 
   const answerId = `free-response-answer-${question.id}`;
+  const answerLabelId = `free-response-answer-label-${question.id}`;
   const readMoreLabel = showMoreLabel(
     expanded, props.questionNumber === undefined ? undefined : `for question ${props.questionNumber}`
   );
@@ -415,6 +453,8 @@ const FreeResponseBody = React.forwardRef((
     <>
       <ReviewAnswerText
         id={answerId}
+        role={previewMode ? undefined : 'group'}
+        aria-labelledby={previewMode ? undefined : answerLabelId}
         expanded={expanded}
         isOverflowing={isOverflowing}
       >
@@ -438,7 +478,7 @@ const FreeResponseBody = React.forwardRef((
     return (
       <StyledFreeResponse ref={ref} data-test-id="student-free-response" compactDisplay={compactDisplay}>
         {stem}
-        {!previewMode && <ReviewAnswerLabel>Your answer</ReviewAnswerLabel>}
+        {!previewMode && <ReviewAnswerLabel id={answerLabelId}>Your answer</ReviewAnswerLabel>}
         {previewMode && onGradingSave ? (
           <ResponseGradingLayout>
             <ResponseColumn>
