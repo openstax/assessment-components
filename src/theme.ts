@@ -44,13 +44,17 @@ export const colors = {
     checked: '#026AA1',
     correct: '#0D7741',
     incorrect: '#C22032',
-    partialCredit: '#976502',
+    partialCredit: '#7A5202',
     neutralDark: '#5f6163'
   },
   notice: {
     background: "#FFF5E0",
     border: "#FDBD3E",
     text: "#976502",
+  },
+  focus: {
+    ring: palette.mediumBlue,
+    gap: palette.white,
   },
   popover: {
     arrowOuterColor: "rgba(0, 0, 0, 0.25)",

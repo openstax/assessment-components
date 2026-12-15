@@ -62,7 +62,7 @@ const handleVariant = (variant: ProgressBarItemVariant) => {
   }
 };
 
-const shadowCss = 'box-shadow: 0px 1px 4px 0px #00000066;';
+const elevation = '0px 1px 4px 0px #00000066';
 
 export const StyledItem = styled.button<{ variant: ProgressBarItemVariant, isActive: boolean }>`
   display: flex;
@@ -78,7 +78,7 @@ export const StyledItem = styled.button<{ variant: ProgressBarItemVariant, isAct
   cursor: pointer;
   color: ${colors.palette.neutralDarker};
   ${props => props.isActive ? css`
-    ${shadowCss}
+    box-shadow: ${elevation};
     & + [data-icon] {
       bottom: 0;
       right: 0;
@@ -86,7 +86,14 @@ export const StyledItem = styled.button<{ variant: ProgressBarItemVariant, isAct
   ` : null}
   ${props => handleVariant(props.variant)}
   &:hover {
-    ${shadowCss}
+    box-shadow: ${elevation};
+  }
+  /* The white gap keeps the ring at 3:1 against every fill, including the dark status step.
+     It follows :hover so that hovering a focused step keeps the gap. */
+  &:focus-visible {
+    outline: 2px solid ${colors.focus.ring};
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px ${colors.focus.gap}, ${elevation};
   }
 `;
 
@@ -219,7 +226,7 @@ export const ProgressBarItem = <S extends {variant: ProgressBarItemVariant; hasF
   </StyledItemWrapper>;
 
 export const ProgressBar = <S extends {variant: ProgressBarItemVariant; hasFeedback?: boolean}>({ steps, activeIndex, goToStep }: ProgressBarProps<S>) =>
-  <ProgressBarWrapper aria-label="Breadcrumbs">
+  <ProgressBarWrapper aria-label="Questions">
     {steps.map((step, index) => <ProgressBarItem
       key={index}
       index={index}
