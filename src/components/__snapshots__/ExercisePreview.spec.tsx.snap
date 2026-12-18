@@ -3430,6 +3430,10 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
   font-weight: bold;
 }
 
+.c13 .points:has(> :only-child:empty) {
+  position: absolute;
+}
+
 .c13 .controls {
   display: -webkit-box;
   display: -webkit-flex;
@@ -3833,6 +3837,8 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
                       className="points"
                     >
                       <div
+                        aria-atomic="true"
+                        aria-live="polite"
                         className="c14"
                         role="status"
                       >

@@ -219,13 +219,18 @@ export const Exercise = ({
               ? <QuestionLevelFeedback detailedSolution={definitionSolution} />
               : undefined);
 
+          // Rendered empty before there is feedback, so its live region is in the page when the
+          // feedback arrives. A preview has no controls, so its footer only appears with feedback.
           const footerFeedback = isFreeResponse
-            ? (!previewMode && isPostReview && (state.score || state.feedback_html)
-              ? <QuestionLevelFeedback score={state.score} gradingComments={state.feedback_html} />
+            ? (!previewMode
+              ? <QuestionLevelFeedback
+                  score={isPostReview ? state.score : undefined}
+                  gradingComments={isPostReview ? state.feedback_html : undefined}
+                />
               : undefined)
             // the multiple choice footer shows no score today, so only the solution crosses
-            : (state.solution?.content_html
-              ? <QuestionLevelFeedback detailedSolution={state.solution.content_html} />
+            : (!previewMode || state.solution?.content_html
+              ? <QuestionLevelFeedback detailedSolution={state.solution?.content_html} />
               : undefined);
 
           const body = (

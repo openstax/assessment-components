@@ -73,8 +73,12 @@ export const FreeResponseInput = (props: FreeResponseProps) => {
   const feedback = previewMode && isPostReview && !onGradingSave
     ? <QuestionLevelFeedback score={score} gradingComments={feedback_html} />
     : undefined;
-  const footerChildren = !previewMode && isPostReview && (score || feedback_html)
-    ? <QuestionLevelFeedback score={score} gradingComments={feedback_html} />
+  // rendered empty before there is feedback, so its live region is in the page when it arrives
+  const footerChildren = !previewMode
+    ? <QuestionLevelFeedback
+        score={isPostReview ? score : undefined}
+        gradingComments={isPostReview ? feedback_html : undefined}
+      />
     : undefined;
 
   const body = (

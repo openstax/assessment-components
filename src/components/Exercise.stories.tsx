@@ -1360,6 +1360,77 @@ export const FreeResponsePostReviewFitsUntilTextGrows = () => (
   <FreeResponsePostReviewExercise answer={POST_REVIEW_SHORT_ANSWER} />
 );
 
+/**
+ * A submitted response whose grade arrives after the page has loaded, as it does when a grader
+ * finishes. The footer's feedback region is already in the page, empty, so a screen reader
+ * announces the score and comment when the button is pressed.
+ */
+export const FreeResponseGradeArrives = () => {
+  const [graded, setGraded] = useState(false);
+  const props: ExerciseWithQuestionStatesProps = {
+    exercise: {
+      uid: '3@1',
+      uuid: 'fr-grade-arrives-uuid',
+      group_uuid: 'fr-grade-arrives-group',
+      number: 3,
+      version: 1,
+      published_at: '2024-01-01T00:00:00.000Z',
+      context: '',
+      stimulus_html: '',
+      tags: ['response-size:small'],
+      authors: [{ user_id: 1, name: 'OpenStax' }],
+      copyright_holders: [{ user_id: 1, name: 'OpenStax' }],
+      derived_from: [],
+      is_vocab: false,
+      solutions_are_public: false,
+      versions: [1],
+      questions: [{
+        id: 1,
+        collaborator_solutions: [],
+        formats: ['free-response'],
+        stimulus_html: '',
+        stem_html: 'Discuss the role of DNA in heredity.',
+        is_answer_order_important: false,
+        answers: [],
+      }],
+    },
+    questionNumber: 1,
+    numberOfQuestions: 1,
+    hasMultipleAttempts: false,
+    hasUnlimitedAttempts: false,
+    onAnswerChange: () => undefined,
+    onAnswerSave: () => undefined,
+    onNextStep: () => undefined,
+    step: { id: 1, uid: '3@1', available_points: '1.0' },
+    questionStates: {
+      '1': {
+        available_points: '1.0',
+        is_completed: true,
+        answer_id_order: [],
+        answer_id: undefined,
+        free_response: 'DNA carries the instructions that are passed from parents to offspring.',
+        feedback_html: graded ? 'Clear, and well explained.' : '',
+        correct_answer_id: '',
+        correct_answer_feedback_html: '',
+        attempts_remaining: 0,
+        attempt_number: 1,
+        incorrectAnswerId: 0,
+        canAnswer: !graded,
+        needsSaved: false,
+        apiIsPending: false,
+        score: graded ? { raw: 9, max: 10 } : undefined,
+      },
+    },
+  };
+
+  return (
+    <TextResizerProvider>
+      <button onClick={() => setGraded(true)} disabled={graded}>Grade this response</button>
+      <Exercise {...props} />
+    </TextResizerProvider>
+  );
+};
+
 export const MultipleFreeResponseQuestions = () => {
   const [freeResponse1, setFreeResponse1] = useState<string>('');
   const [freeResponse2, setFreeResponse2] = useState<string>('');

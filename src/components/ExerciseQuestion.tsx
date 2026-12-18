@@ -85,7 +85,8 @@ export const ExerciseQuestion = React.forwardRef((
     />
   );
 
-  const footerChildren = detailedSolution
+  // rendered empty before there is a solution, so its live region is in the page when it arrives
+  const footerChildren = !previewMode || detailedSolution
     ? <QuestionLevelFeedback detailedSolution={detailedSolution} />
     : undefined;
 

@@ -1,5 +1,7 @@
 import 'jest-styled-components';
 import renderer from 'react-test-renderer';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { Content } from './Content';
 import { QuestionLevelFeedback } from './QuestionLevelFeedback';
 import { colors } from '../theme';
@@ -10,13 +12,54 @@ jest.mock('../hooks/useTypesetMath', () => ({
 }));
 
 describe('QuestionLevelFeedback', () => {
-  it('renders nothing when it has nothing to say', () => {
-    expect(renderer.create(<QuestionLevelFeedback />).toJSON()).toBeNull();
+  it('renders an empty live region when it has nothing to say', () => {
+    const tree = renderer.create(<QuestionLevelFeedback />).toJSON() as renderer.ReactTestRendererJSON;
+
+    expect(tree.props.role).toBe('status');
+    expect(tree.children).toBeNull();
   });
 
   it('carries its own live region', () => {
     const tree = renderer.create(<QuestionLevelFeedback detailedSolution='Because.' />);
     expect(tree.root.findByProps({ role: 'status' })).toBeTruthy();
+  });
+
+  describe('as feedback arrives', () => {
+    let container: HTMLDivElement;
+    const draw = (props: React.ComponentProps<typeof QuestionLevelFeedback>) =>
+      act(() => { ReactDOM.render(<QuestionLevelFeedback {...props} />, container); });
+    const region = () => container.querySelector('[role=status]') as HTMLElement;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      ReactDOM.unmountComponentAtNode(container);
+      container.remove();
+    });
+
+    // a live region is announced only if it was in the page, empty, before its content arrived
+    it('keeps the same, already mounted, region when its feedback arrives', () => {
+      draw({});
+      const before = region();
+      expect(before).not.toBeNull();
+      expect(before.textContent).toBe('');
+
+      draw({ score: { raw: 1, max: 2 }, gradingComments: 'Close.', detailedSolution: 'Because.' });
+      expect(region()).toBe(before);
+      expect(before.textContent).toContain('Score: 1/2');
+      expect(before.textContent).toContain('Close.');
+      expect(before.textContent).toContain('Because.');
+    });
+
+    it('announces everything that arrives together, as one message', () => {
+      draw({});
+
+      expect(region().getAttribute('aria-live')).toBe('polite');
+      expect(region().getAttribute('aria-atomic')).toBe('true');
+    });
   });
 
   it('matches snapshot with everything it can render', () => {
@@ -38,8 +81,8 @@ describe('QuestionLevelFeedback', () => {
   });
 
   it('renders no score until both halves of it are known', () => {
-    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9 }} />).toJSON();
-    expect(tree).toBeNull();
+    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9 }} />).toJSON() as renderer.ReactTestRendererJSON;
+    expect(tree.children).toBeNull();
   });
 
   describe('the detailed solution', () => {
