@@ -57,6 +57,8 @@ exports[`QuestionLevelFeedback matches snapshot with everything it can render 1`
 }
 
 <div
+  aria-atomic="true"
+  aria-live="polite"
   className="c0"
   role="status"
 >

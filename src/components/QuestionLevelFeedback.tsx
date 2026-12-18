@@ -60,8 +60,10 @@ export interface QuestionLevelFeedbackProps {
  * solution. Per-answer feedback (`feedback_html` on an answer) is not part of this; it
  * renders under its answer in `AnswersTable`.
  *
- * Renders nothing when it has nothing to say, and carries its own live region, since it is
- * the thing that appears asynchronously.
+ * Carries its own live region, since it is the thing that appears asynchronously. A live region
+ * is announced only if it is already in the page when its content arrives, so render this
+ * component before there is anything to say, not once there is: it stays empty, and draws
+ * nothing, until it has feedback.
  */
 export const QuestionLevelFeedback = (props: QuestionLevelFeedbackProps) => {
   const { score, gradingComments, detailedSolution, className } = props;
@@ -70,10 +72,8 @@ export const QuestionLevelFeedback = (props: QuestionLevelFeedbackProps) => {
     ? `${score.raw}/${score.max}`
     : undefined;
 
-  if (!scoreDisplay && !gradingComments && !detailedSolution) { return null; }
-
   return (
-    <StyledQuestionLevelFeedback className={className} role="status">
+    <StyledQuestionLevelFeedback className={className} role="status" aria-live="polite" aria-atomic="true">
       {scoreDisplay && <ReviewScoreText>Score: {scoreDisplay}</ReviewScoreText>}
       {gradingComments &&
         <FeedbackText>

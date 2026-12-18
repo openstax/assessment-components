@@ -1010,7 +1010,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-top: 0;
 }
 
-.c12 {
+.c13 {
   background-color: #D4450C;
   color: #ffffff;
   font-size: 1.6rem;
@@ -1038,20 +1038,20 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   box-shadow: 0px 2px 4px rgba(0,0,0,0.2);
 }
 
-.c12:not([disabled]):not([aria-disabled="true"]) {
+.c13:not([disabled]):not([aria-disabled="true"]) {
   cursor: pointer;
 }
 
-.c12:not([disabled]):not([aria-disabled="true"]):hover {
+.c13:not([disabled]):not([aria-disabled="true"]):hover {
   background: #BE3C08;
 }
 
-.c12:not([disabled]):not([aria-disabled="true"]):active {
+.c13:not([disabled]):not([aria-disabled="true"]):active {
   background: #B03808;
 }
 
-.c12:disabled,
-.c12[aria-disabled="true"] {
+.c13:disabled,
+.c13[aria-disabled="true"] {
   opacity: 0.4;
 }
 
@@ -1377,6 +1377,23 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-top: 20px;
 }
 
+.c12 .detailed-solution .header {
+  display: inline;
+  margin: 0 0.5rem 0 0;
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  color: #5f6163;
+  -webkit-flex-basis: 0;
+  -ms-flex-preferred-size: 0;
+  flex-basis: 0;
+}
+
+.c12 .detailed-solution .solution {
+  display: inline;
+  color: #5f6163;
+}
+
 .c11 {
   padding: 0 var(--step-card-gutter) var(--step-card-gutter-bottom);
   border-top: 1px solid #d5d5d5;
@@ -1428,6 +1445,10 @@ exports[`Exercise with question state data matches snapshot 1`] = `
 .c11 .points .attempts-left {
   color: #B03808;
   font-weight: bold;
+}
+
+.c11 .points:has(> :only-child:empty) {
+  position: absolute;
 }
 
 .c11 .controls {
@@ -1794,6 +1815,16 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                     className="step-card-footer-inner"
                   >
                     <div
+                      className="points"
+                    >
+                      <div
+                        aria-atomic="true"
+                        aria-live="polite"
+                        className="c12"
+                        role="status"
+                      />
+                    </div>
+                    <div
                       aria-label="Question actions"
                       className="controls"
                       onBlur={[Function]}
@@ -1801,7 +1832,7 @@ exports[`Exercise with question state data matches snapshot 1`] = `
                       tabIndex={-1}
                     >
                       <button
-                        className="c12"
+                        className="c13"
                         data-test-id="continue-btn"
                         onClick={[Function]}
                       >

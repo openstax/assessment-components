@@ -1,5 +1,7 @@
 import { FreeResponseInput, FreeResponseProps } from './FreeResponseInput';
 import renderer from 'react-test-renderer';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { FreeResponseGrading } from './FreeResponseGrading';
 import { findAllNodes, textOf } from '../test/utils';
 
@@ -380,6 +382,42 @@ describe('Free Response Input', () => {
 
       expect(text).toContain('Draft last saved');
       expect(text).not.toContain('Last submitted on');
+    });
+  });
+
+  describe("the footer's feedback region", () => {
+    let container: HTMLDivElement;
+    const draw = (overrides: Partial<FreeResponseProps> = {}) =>
+      act(() => { ReactDOM.render(<FreeResponseInput {...baseProps} {...overrides} />, container); });
+    const region = () => container.querySelector('.step-card-footer .points > div[role=status]') as HTMLElement;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      ReactDOM.unmountComponentAtNode(container);
+      container.remove();
+    });
+
+    // a live region is announced only if it was in the page, empty, before its content arrived
+    it('is there before the response is graded, and takes the grade when it arrives', () => {
+      draw({ is_completed: true, canAnswer: false });
+      const before = region();
+      expect(before).not.toBeNull();
+      expect(before.textContent).toBe('');
+
+      draw({ is_completed: true, canAnswer: false, score: { raw: 2, max: 3 }, feedback_html: 'Well argued.' });
+      expect(region()).toBe(before);
+      expect(before.textContent).toContain('Score: 2/3');
+      expect(before.textContent).toContain('Well argued.');
+    });
+
+    it('is not in a preview, which has no footer', () => {
+      draw({ previewMode: true, is_completed: true, canAnswer: false });
+
+      expect(container.querySelector('.step-card-footer')).toBeNull();
     });
   });
 });
