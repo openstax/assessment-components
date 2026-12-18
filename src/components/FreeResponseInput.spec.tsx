@@ -203,7 +203,7 @@ describe('Free Response Input', () => {
       const tree = render(editable);
 
       expect(labels(tree)).toEqual(['Cancel', 'Update', 'Next']);
-      expect(buttons(tree)[0].props.disabled).toBe(true);
+      expect(buttons(tree)[0].props['aria-disabled']).toBe(true);
       expect(button(tree, 'update-answer-btn')?.props['aria-disabled']).toBe(true);
     });
 
@@ -220,10 +220,10 @@ describe('Free Response Input', () => {
       const event = { type: 'click' };
 
       // nothing to cancel until the host applies an edit
-      expect(cancel().props.disabled).toBe(true);
+      expect(cancel().props['aria-disabled']).toBe(true);
 
       applyEdit(tree);
-      expect(cancel().props.disabled).toBe(false);
+      expect(cancel().props['aria-disabled']).toBeFalsy();
 
       renderer.act(() => { cancel().props.onClick(event); });
 
