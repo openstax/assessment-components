@@ -114,10 +114,13 @@ describe('QuestionWrapper', () => {
       expect(tree.root.findByProps({ 'data-test-id': 'submit-answer-btn' }).props['aria-disabled']).toBe(true);
     });
 
-    it('makes Cancel disabled and Update unavailable until the response differs from the last submission', () => {
+    it('makes Cancel and Update unavailable, but focusable, until the response differs from the last submission', () => {
       const tree = renderer.create(
         <QuestionWrapper {...props} is_completed={true} dirty={false} />
       );
+      const cancel = tree.root.find((node) => node.type === 'button' && node.props.children === 'Cancel');
+      expect(cancel.props['aria-disabled']).toBe(true);
+      expect(cancel.props.disabled).toBeFalsy();
       expect(tree.root.findByProps({ 'data-test-id': 'update-answer-btn' }).props['aria-disabled']).toBe(true);
       expect(tree.root.findByProps({ 'data-test-id': 'continue-btn' }).props.disabled).toBe(false);
     });
@@ -146,6 +149,18 @@ describe('QuestionWrapper', () => {
       renderer.act(() => { cancel.props.onClick(event); });
 
       expect(onCancel).toHaveBeenCalledWith(event);
+    });
+
+    it('does not call the handler when Cancel is unavailable', () => {
+      const onCancel = jest.fn();
+      const tree = renderer.create(
+        <QuestionWrapper {...props} is_completed={true} dirty={false} onCancel={onCancel} />
+      );
+      const cancel = tree.root.find((node) => node.type === 'button' && node.props.children === 'Cancel');
+
+      renderer.act(() => { cancel.props.onClick({ preventDefault: jest.fn() }); });
+
+      expect(onCancel).not.toHaveBeenCalled();
     });
   });
 
@@ -214,10 +229,10 @@ describe('QuestionWrapper', () => {
 
       expect(cancel).toHaveStyleRule('background-color', colors.button.secondary.background);
       expect(cancel).toHaveStyleRule(
-        'background-color', colors.button.secondary.backgroundHover, { modifier: ':hover:not(:disabled)' }
+        'background-color', colors.button.secondary.backgroundHover, { modifier: ':not([disabled]):not([aria-disabled="true"]):hover' }
       );
       expect(cancel).toHaveStyleRule(
-        'background-color', colors.button.secondary.backgroundActive, { modifier: ':active:not(:disabled)' }
+        'background-color', colors.button.secondary.backgroundActive, { modifier: ':not([disabled]):not([aria-disabled="true"]):active' }
       );
     });
 
@@ -397,6 +412,36 @@ describe('QuestionWrapper', () => {
       expect(controls().getAttribute('aria-label')).toBe('No actions available');
     });
 
+    const cancelButton = () =>
+      Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Cancel') as HTMLButtonElement;
+    const pressCancel = () => act(() => { cancelButton().focus(); cancelButton().click(); });
+
+    it('moves on from Cancel to Next once the change is discarded', () => {
+      draw({ is_completed: true, dirty: true });
+      pressCancel();
+
+      draw({ is_completed: true, dirty: false });
+      expect(document.activeElement).toBe(button('continue-btn'));
+    });
+
+    it('moves from Cancel to the controls once the change is discarded, for a host that navigates on its own', () => {
+      draw({ onNextStep: undefined, is_completed: true, dirty: true });
+      pressCancel();
+
+      draw({ onNextStep: undefined, is_completed: true, dirty: false });
+      expect(document.activeElement).toBe(controls());
+      expect(controls().getAttribute('aria-label')).toBe('No actions available');
+    });
+
+    it('stays on Cancel until the host discards the change', () => {
+      draw({ is_completed: true, dirty: true });
+      pressCancel();
+      expect(document.activeElement).toBe(cancelButton());
+
+      draw({ is_completed: true, dirty: false });
+      expect(document.activeElement).toBe(button('continue-btn'));
+    });
+
     it('moves from Submit on to Next when Next becomes available only a render after the save lands', () => {
       draw({});
       press('submit-answer-btn');
@@ -411,7 +456,7 @@ describe('QuestionWrapper', () => {
     });
 
     it('leaves a learner who moved to another of its controls where they are', () => {
-      const cancel = () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Cancel') as HTMLButtonElement;
+      const cancel = cancelButton;
       draw({});
       press('submit-answer-btn');
       draw({ apiIsPending: true });

@@ -37,7 +37,7 @@ describe('ProgressBar', () => {
   it('renders a labeled nav with one button per step', () => {
     const root = renderer.create(<ProgressBar {...props} />).root;
 
-    expect(root.findByType('nav').props['aria-label']).toBe('Breadcrumbs');
+    expect(root.findByType('nav').props['aria-label']).toBe('Questions');
     expect(root.findAllByType('button')).toHaveLength(props.steps.length);
   });
 
@@ -68,6 +68,18 @@ describe('ProgressBar', () => {
     expect(inactive).toHaveStyleRule('width', '3.2rem');
     expect(inactive).toHaveStyleRule('height', '3.2rem');
     expect(inactive).not.toHaveStyleRule('box-shadow', expect.any(String));
+  });
+
+  it.each([
+    ['isStatus', true],
+    ['isCorrect', false],
+  ] as [ProgressBarItemVariant, boolean][])('draws a %s step (active=%s) focus ring outside a white gap', (variant, isActive) => {
+    const button = renderButtonJson({variant}, isActive);
+    const modifier = {modifier: ':focus-visible'};
+
+    expect(button).toHaveStyleRule('outline', `2px solid ${colors.focus.ring}`, modifier);
+    expect(button).toHaveStyleRule('outline-offset', '3px', modifier);
+    expect(button).toHaveStyleRule('box-shadow', `0 0 0 3px ${colors.focus.gap},0px 1px 4px 0px #00000066`, modifier);
   });
 
   it.each([
