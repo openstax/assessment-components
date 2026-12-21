@@ -3360,6 +3360,10 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
   height: 2.3rem;
 }
 
+.c14:empty {
+  position: absolute;
+}
+
 .c14 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;

@@ -25,6 +25,12 @@ export const FeedbackText = styled.div`
  * renders the same way wherever it is composed.
  */
 const StyledQuestionLevelFeedback = styled.div`
+  /* Still empty: out of the layout, so a host's sibling rules (a margin after the answers, a
+     last-child rule) see no extra element. It stays in the page for a screen reader. */
+  &:empty {
+    position: absolute;
+  }
+
   .detailed-solution {
     .header {
       display: inline;

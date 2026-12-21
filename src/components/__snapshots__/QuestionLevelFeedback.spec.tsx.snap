@@ -39,6 +39,10 @@ exports[`QuestionLevelFeedback matches snapshot with everything it can render 1`
   font-weight: bold;
 }
 
+.c0:empty {
+  position: absolute;
+}
+
 .c0 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;

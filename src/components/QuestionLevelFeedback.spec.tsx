@@ -24,6 +24,12 @@ describe('QuestionLevelFeedback', () => {
     expect(tree.root.findByProps({ role: 'status' })).toBeTruthy();
   });
 
+  it('takes no space while it is empty, whatever a host\'s rules would give a sibling', () => {
+    const tree = renderer.create(<QuestionLevelFeedback />).toJSON();
+
+    expect(tree).toHaveStyleRule('position', 'absolute', { modifier: ':empty' });
+  });
+
   describe('as feedback arrives', () => {
     let container: HTMLDivElement;
     const draw = (props: React.ComponentProps<typeof QuestionLevelFeedback>) =>

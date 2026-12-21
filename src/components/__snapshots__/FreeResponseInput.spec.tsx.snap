@@ -240,6 +240,10 @@ Array [
   opacity: 0.4;
 }
 
+.c1:empty {
+  position: absolute;
+}
+
 .c1 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;
@@ -516,7 +520,8 @@ exports[`Free Response Input matches snapshot - preview mode with answer 1`] = `
   overflow-wrap: anywhere;
 }
 
-.c3:last-child {
+.c3:last-child,
+.c3:has(+ [role='status']:last-child:empty) {
   margin-bottom: 0;
 }
 
@@ -535,6 +540,10 @@ exports[`Free Response Input matches snapshot - preview mode with answer 1`] = `
 .c6 .feedback-label {
   color: #424242;
   font-weight: bold;
+}
+
+.c4:empty {
+  position: absolute;
 }
 
 .c4 .detailed-solution .header {

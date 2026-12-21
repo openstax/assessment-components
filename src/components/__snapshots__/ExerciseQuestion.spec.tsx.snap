@@ -389,6 +389,10 @@ exports[`ExerciseQuestion matches snapshot 1`] = `
   margin-top: 20px;
 }
 
+.c7:empty {
+  position: absolute;
+}
+
 .c7 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;

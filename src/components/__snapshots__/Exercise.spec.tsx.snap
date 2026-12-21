@@ -1377,6 +1377,10 @@ exports[`Exercise with question state data matches snapshot 1`] = `
   margin-top: 20px;
 }
 
+.c12:empty {
+  position: absolute;
+}
+
 .c12 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;
