@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import renderer, { ReactTestRendererJSON } from 'react-test-renderer';
 import MediaModal from './MediaModal';
-import { declarationsOf, findAllNodes, findNode, textOf } from '../test/utils';
+import { findAllNodes, findNode, textOf } from '../test/utils';
 
 describe('MediaModal', () => {
   const mockClose = jest.fn();
@@ -48,21 +48,53 @@ describe('MediaModal', () => {
       expect(findAllNodes(button, node => node.type === 'svg')).toHaveLength(1);
     });
 
-    it('covers the viewport above the page', () => {
+    it('covers the viewport above the page, dark enough for the white close icon', () => {
       const overlay = open();
 
       expect(overlay).toHaveStyleRule('position', 'fixed');
       expect(overlay).toHaveStyleRule('inset', '0');
       expect(overlay).toHaveStyleRule('z-index', '1000');
+      expect(overlay).toHaveStyleRule('background-color', 'rgba(0,0,0,0.9)');
     });
 
-    it('keeps its content within the viewport, scrolling when it is larger', () => {
-      const container = dialogOf(open()).children?.[0] as ReactTestRendererJSON;
-      const content = container.children?.[1] as ReactTestRendererJSON;
+    const containerOf = (tree: ReturnType<typeof open>) => {
+      const container = findNode(tree, node => node.props.tabIndex === -1);
+      if (!container) { throw new Error('content container not found'); }
+      return container;
+    };
+    const contentOf = (tree: ReturnType<typeof open>) =>
+      (containerOf(tree).children as ReactTestRendererJSON[]).find(node => node.type === 'div') as ReactTestRendererJSON;
+
+    it('keeps its content within the viewport, below the close button, scrolling when it is larger', () => {
+      const content = contentOf(open());
 
       expect(textOf(content)).toBe('Test Content');
+      expect(content).toHaveStyleRule('background', 'white');
       expect(content).toHaveStyleRule('max-width', '100vw');
+      expect(content).toHaveStyleRule('max-height', 'calc(100vh - 10.4rem)');
       expect(content).toHaveStyleRule('overflow', 'auto');
+    });
+
+    it('places the close button above the content, at its top right', () => {
+      const tree = open();
+      const [button] = findAllNodes(tree, node => node.type === 'button');
+
+      expect(containerOf(tree)).toHaveStyleRule('position', 'relative');
+      expect(button).toHaveStyleRule('position', 'absolute');
+      expect(button).toHaveStyleRule('top', '-4.7rem');
+      expect(button).toHaveStyleRule('right', '0.5rem');
+      expect(button).toHaveStyleRule('width', '4.2rem');
+      expect(button).toHaveStyleRule('height', '4.2rem');
+    });
+
+    it('centres the content, which takes clicks while the space around it does not', () => {
+      const tree = open();
+      const dialog = dialogOf(tree);
+
+      expect(dialog).toHaveStyleRule('justify-content', 'center');
+      expect(dialog).toHaveStyleRule('align-items', 'center');
+      expect(dialog).toHaveStyleRule('pointer-events', 'none');
+      expect(containerOf(tree)).toHaveStyleRule('pointer-events', 'auto');
     });
 
     it('calls onClose when overlay is clicked', () => {
@@ -126,16 +158,6 @@ describe('MediaModal', () => {
       act(() => { target.dispatchEvent(event); });
       return event;
     };
-
-    it('places the close button above the content, at its top right', () => {
-      expect(declarationsOf(closeButton(), ['&'])).toMatchSnapshot();
-    });
-
-    it('centres the content without blocking the page behind it', () => {
-      const dialog = find('[role="dialog"]');
-
-      expect(declarationsOf(dialog, ['&'])).toMatchSnapshot();
-    });
 
     it('moves focus to the close button when it opens', () => {
       expect(document.activeElement).toBe(closeButton());
