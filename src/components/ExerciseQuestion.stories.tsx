@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { ExerciseQuestion } from './ExerciseQuestion';
 import { ExerciseWrapper } from './ExerciseWrapper';
@@ -139,3 +140,71 @@ export const UnlimitedAttemptsOnly = () =>
     attempt_number={2}
     incorrectAnswerId='2'
   />;
+
+const primeQuestion = {
+  ...props.question,
+  stem_html: 'Which of these is a prime number?',
+  answers: [
+    { id: '1', correctness: undefined, content_html: '9' },
+    { id: '2', correctness: undefined, content_html: '11' },
+    { id: '3', correctness: undefined, content_html: '15' },
+  ],
+};
+
+/**
+ * Submits answers as a host does, with two attempts and a short wait for each save. Two wrong
+ * answers use up the attempts, and the last submission brings the result, the answer's feedback,
+ * the detailed solution and "No attempts left" together. A correct answer says nothing about
+ * attempts.
+ */
+export const SubmitUntilAttemptsRunOut = () => {
+  const initial = { answerId: '', incorrectAnswerId: '', attemptsRemaining: 2, isCompleted: false };
+  const [state, setState] = useState(initial);
+  const [apiIsPending, setApiIsPending] = useState(false);
+  const attemptNumber = 2 - state.attemptsRemaining;
+  const saveTimeout = useRef<ReturnType<typeof setTimeout>>();
+
+  const save = () => {
+    setApiIsPending(true);
+    saveTimeout.current = setTimeout(() => {
+      setApiIsPending(false);
+      setState(current => {
+        const attemptsRemaining = current.attemptsRemaining - 1;
+        return current.answerId === '2'
+          ? { ...current, incorrectAnswerId: '', attemptsRemaining: 0, isCompleted: true }
+          : { ...current, incorrectAnswerId: current.answerId, attemptsRemaining, isCompleted: attemptsRemaining === 0 };
+      });
+    }, 1000);
+  };
+
+  const startOver = () => {
+    clearTimeout(saveTimeout.current);
+    setApiIsPending(false);
+    setState(initial);
+  };
+
+  return <>
+    <ExerciseQuestion {...props}
+      question={primeQuestion}
+      hasMultipleAttempts={true}
+      hasUnlimitedAttempts={false}
+      hasFeedback={true}
+      answer_id={state.answerId}
+      correct_answer_id={state.isCompleted ? '2' : ''}
+      incorrectAnswerId={state.incorrectAnswerId}
+      feedback_html={state.incorrectAnswerId ? 'It has a divisor other than one and itself.' : ''}
+      detailedSolution={state.isCompleted ? '11 has no divisors but one and itself.' : ''}
+      is_completed={state.isCompleted}
+      canAnswer={!state.isCompleted}
+      choicesEnabled={!state.isCompleted && !apiIsPending}
+      needsSaved={!state.isCompleted && state.answerId !== '' && state.answerId !== state.incorrectAnswerId}
+      apiIsPending={apiIsPending}
+      canUpdateCurrentStep={true}
+      attempts_remaining={state.attemptsRemaining}
+      attempt_number={attemptNumber}
+      onAnswerChange={(answer) => setState(current => ({ ...current, answerId: String(answer.id) }))}
+      onAnswerSave={save}
+    />
+    <button type="button" onClick={startOver}>Start over</button>
+  </>;
+};

@@ -88,6 +88,74 @@ describe('QuestionWrapper', () => {
       expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('1 attempt left');
     });
 
+    it('announces that no attempts are left, without drawing it', () => {
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} attemptsRanOut />);
+      const none = findNode(tree.toJSON(), node => !!node.children?.includes('No attempts left'));
+
+      expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('No attempts left');
+      // visually hidden, as the footer shows nothing once the attempts are used
+      expect(none).toHaveStyleRule('position', 'absolute');
+      expect(none).toHaveStyleRule('clip-path', 'inset(50%)');
+    });
+
+    it('keeps an empty status when a correct answer leaves no attempts', () => {
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} />);
+
+      expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('');
+    });
+
+    it('does not say that no attempts are left when the quiz has unlimited attempts', () => {
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} attemptsRanOut hasUnlimitedAttempts={true} />);
+
+      expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('Unlimited quiz attempts left');
+    });
+
+    it('has nothing to announce for a format that does not count attempts', () => {
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={undefined} />);
+
+      expect(tree.root.findAllByProps({ className: 'attempts-left' })).toHaveLength(0);
+    });
+
+    describe('as the attempts are used', () => {
+      let container: HTMLDivElement;
+      const draw = (attemptsRemaining: number) => act(() => {
+        ReactDOM.render(<QuestionWrapper {...props} attemptsRemaining={attemptsRemaining} attemptsRanOut={attemptsRemaining === 0} />, container);
+      });
+      const region = () => container.querySelector('.attempts-left') as HTMLElement;
+
+      beforeEach(() => {
+        container = document.createElement('div');
+        document.body.appendChild(container);
+      });
+
+      afterEach(() => {
+        ReactDOM.unmountComponentAtNode(container);
+        container.remove();
+      });
+
+      // a live region is announced only if it was already in the page when its content changed
+      it('keeps the same status region from two attempts, to one, to none', () => {
+        draw(2);
+        const first = region();
+        expect(first.textContent).toBe('2 attempts left');
+
+        draw(1);
+        expect(region()).toBe(first);
+        expect(first.textContent).toBe('1 attempt left');
+
+        draw(0);
+        expect(region()).toBe(first);
+        expect(first.textContent).toBe('No attempts left');
+      });
+
+      it('is a block, since it holds blocks', () => {
+        draw(2);
+
+        expect(region().tagName).toBe('DIV');
+        expect(region().getAttribute('role')).toBe('status');
+      });
+    });
+
     it('tells a learner about unlimited quiz attempts, whatever the format', () => {
       const tree = renderer.create(<QuestionWrapper {...props} hasUnlimitedAttempts={true} />);
       expect(JSON.stringify(tree.toJSON())).toContain('Unlimited quiz attempts left');

@@ -1,4 +1,4 @@
-import { AnswersTable, AnswersTableProps, resultMessage } from './AnswersTable';
+import { AnswersTable, AnswersTableProps, answerOutcome, resultMessage } from './AnswersTable';
 import renderer, { ReactTestRenderer } from 'react-test-renderer';
 import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
@@ -309,6 +309,16 @@ describe('AnswersTable', () => {
     const region = (overrides: Partial<AnswersTableProps> = {}) => findNode(
       renderer.create(<AnswersTable {...props} {...overrides} />).toJSON(), byClass('answers-result-live')
     );
+
+    it('judges the outcome by the same rule as the message', () => {
+      expect(answerOutcome(choices)).toBeUndefined();
+      expect(answerOutcome(choices, 'c')).toBe('correct');
+      expect(answerOutcome(choices, null, 'b')).toBe('incorrect');
+      expect(answerOutcome(choices, 'c', 'b')).toBe('incorrect');
+      expect(answerOutcome(choices, 'c', undefined, 'b')).toBe('incorrect');
+      // a correct selection wins over an incorrect answer left from an earlier attempt
+      expect(answerOutcome(choices, 'c', 'b', 'c')).toBe('correct');
+    });
 
     it('builds one message from the final state', () => {
       expect(resultMessage(choices)).toBe('');
