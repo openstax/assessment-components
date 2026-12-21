@@ -13,9 +13,7 @@ describe('StepCardFooter buttons', () => {
   });
 
   it('lets a button grow taller than its minimum, rather than clipping a wrapped label', () => {
-    const tree = footer();
-    expect(tree).toHaveStyleRule('height', 'auto', { modifier: 'button' });
-    expect(tree).not.toHaveStyleRule('height', expect.stringMatching(/px$/), { modifier: 'button' });
+    expect(footer()).toHaveStyleRule('height', 'auto', { modifier: 'button' });
   });
 
   it('keeps a button inside the footer when it is wider than the footer', () => {

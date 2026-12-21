@@ -19,14 +19,15 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
         min-width: 0;
     }
 
-    /* sizes are in rem, equal to 160px, 48px and 100px at the default text size, so that
-       enlarged text gets bigger buttons rather than clipped labels */
+    /* sizes are in rem so buttons grow with enlarged text */
     button {
         width: 16rem;
         max-width: 100%;
         height: auto;
         min-height: 4.8rem;
+        /* keeps a lone button from stretching to the height of its row */
         align-self: flex-start;
+        /* keeps a wrapped label off the top and bottom edges */
         padding-top: 0.4rem;
         padding-bottom: 0.4rem;
         overflow-wrap: anywhere;
