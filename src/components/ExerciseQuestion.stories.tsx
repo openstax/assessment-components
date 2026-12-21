@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ComponentType } from 'react';
 import { ExerciseQuestion } from './ExerciseQuestion';
 import { ExerciseWrapper } from './ExerciseWrapper';
@@ -139,3 +140,22 @@ export const UnlimitedAttemptsOnly = () =>
     attempt_number={2}
     incorrectAnswerId='2'
   />;
+
+/** Use the last attempt: the attempts status changes from "1 attempt left" to no attempts left. */
+export const LastAttemptUsed = () => {
+  const [attemptsRemaining, setAttemptsRemaining] = useState(1);
+  return <>
+    <ExerciseQuestion {...props}
+      hasMultipleAttempts={true}
+      hasUnlimitedAttempts={false}
+      canAnswer={attemptsRemaining > 0}
+      choicesEnabled={attemptsRemaining > 0}
+      needsSaved={false}
+      canUpdateCurrentStep={attemptsRemaining > 0}
+      attempts_remaining={attemptsRemaining}
+      attempt_number={2 - attemptsRemaining}
+      incorrectAnswerId='2'
+    />
+    <button type="button" onClick={() => setAttemptsRemaining(0)}>Use last attempt</button>
+  </>;
+};
