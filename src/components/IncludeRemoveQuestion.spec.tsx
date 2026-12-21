@@ -2,7 +2,9 @@ import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import { IncludeRemoveQuestion } from './IncludeRemoveQuestion/index';
 import { colors } from '../theme';
-import { byClass, findAllNodes, textOf } from '../test/utils';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
+import { byClass, declarationsOf, findAllNodes, textOf } from '../test/utils';
 
 describe('IncludeRemoveQuestion', () => {
   describe('buttons', () => {
@@ -124,5 +126,58 @@ describe('IncludeRemoveQuestion focus ring', () => {
     ${'details'}       | ${colors.palette.neutralDarker}
   `('is 3:1 or better against the $variant button fill', ({ fill }: { fill: string }) => {
     expect(contrast(colors.palette.white, fill)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('IncludeRemoveQuestion look', () => {
+  let container: HTMLDivElement;
+
+  const render = (buttonVariant: 'include' | 'remove') => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    act(() => {
+      ReactDOM.render(
+        <IncludeRemoveQuestion buttonVariant={buttonVariant} onIncludeHandler={jest.fn()} onRemoveHandler={jest.fn()} />,
+        container
+      );
+    });
+  };
+
+  afterEach(() => {
+    act(() => { ReactDOM.unmountComponentAtNode(container); });
+    container.remove();
+  });
+
+  it('sizes the button and gives it a hover shadow and a focus ring', () => {
+    render('include');
+    const button = container.querySelector('button.include') as HTMLElement;
+
+    expect(declarationsOf(button, ['&', '&:hover', '&:focus-visible', '& span'])).toMatchSnapshot();
+  });
+
+  it('draws the icon as a white circle above the label', () => {
+    render('include');
+    const icon = container.querySelector('svg') as SVGElement;
+
+    expect(declarationsOf(icon, ['&'])).toMatchSnapshot();
+  });
+
+  it('draws the plus, minus and ellipsis icons', () => {
+    const shapes: Record<string, unknown> = {};
+
+    (['include', 'remove'] as const).forEach(variant => {
+      render(variant);
+      container.querySelectorAll('svg').forEach(icon => {
+        shapes[String(icon.getAttribute('data-icon'))] = {
+          classes: Array.from(icon.classList).filter(name => name.startsWith('fa') || name.startsWith('svg-inline')),
+          viewBox: icon.getAttribute('viewBox'),
+          path: icon.querySelector('path')?.getAttribute('d'),
+        };
+      });
+      act(() => { ReactDOM.unmountComponentAtNode(container); });
+      container.remove();
+    });
+
+    expect(shapes).toMatchSnapshot();
   });
 });

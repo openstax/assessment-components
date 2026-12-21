@@ -1,0 +1,51 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`IncludeRemoveQuestion look draws the icon as a white circle above the label 1`] = `
+Object {
+  "&": "border-radius: 50%; background-color: #ffffff; vertical-align: middle; position: relative; bottom: 0.5rem; font-weight: 900; line-height: 1.4rem;",
+}
+`;
+
+exports[`IncludeRemoveQuestion look draws the plus, minus and ellipsis icons 1`] = `
+Object {
+  "ellipsis": Object {
+    "classes": Array [
+      "svg-inline--fa",
+      "fa-ellipsis",
+      "fa-border",
+      "fa-lg",
+    ],
+    "path": "M120 256c0 30.9-25.1 56-56 56s-56-25.1-56-56s25.1-56 56-56s56 25.1 56 56zm160 0c0 30.9-25.1 56-56 56s-56-25.1-56-56s25.1-56 56-56s56 25.1 56 56zm104 56c-30.9 0-56-25.1-56-56s25.1-56 56-56s56 25.1 56 56s-25.1 56-56 56z",
+    "viewBox": "0 0 448 512",
+  },
+  "minus": Object {
+    "classes": Array [
+      "svg-inline--fa",
+      "fa-minus",
+      "fa-border",
+      "fa-lg",
+    ],
+    "path": "M432 256c0 17.7-14.3 32-32 32L48 288c-17.7 0-32-14.3-32-32s14.3-32 32-32l352 0c17.7 0 32 14.3 32 32z",
+    "viewBox": "0 0 448 512",
+  },
+  "plus": Object {
+    "classes": Array [
+      "svg-inline--fa",
+      "fa-plus",
+      "fa-border",
+      "fa-lg",
+    ],
+    "path": "M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z",
+    "viewBox": "0 0 448 512",
+  },
+}
+`;
+
+exports[`IncludeRemoveQuestion look sizes the button and gives it a hover shadow and a focus ring 1`] = `
+Object {
+  "&": "width: 7.4rem; height: 8.7rem; color: white; border: none;",
+  "& span": "line-height: 1.3rem; font-size: 1.4rem; font-weight: bold;",
+  "&:focus-visible": "outline: 0.3rem solid #ffffff; outline-offset: -0.5rem;",
+  "&:hover": "box-shadow: 0 0.1rem 0.4rem 0 #00000066;",
+}
+`;

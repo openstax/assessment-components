@@ -70,3 +70,30 @@ export const inAssessmentSection = (element: JSX.Element, numbers: Record<string
   }}>
     {element}
   </AssessmentSectionContext.Provider>;
+
+const withoutVendorPrefixes = (cssText: string) =>
+  cssText.split(';').map(declaration => declaration.trim()).filter(declaration => declaration && !declaration.startsWith('-')).join('; ') + ';';
+
+/**
+ * The declarations of the named style rules that a styled component generated for `element`, by
+ * selector, with the element's generated class written as `&` and vendor-prefixed duplicates left
+ * out. A snapshot of the result changes only when those rules do. Throws when a named rule does
+ * not exist.
+ */
+export const declarationsOf = (element: Element, selectors: string[]) => {
+  const classes = Array.from(element.classList);
+  const generated = classes[classes.findIndex(name => name.startsWith('sc-')) + 1];
+  const found: Record<string, string> = {};
+
+  Array.from(document.styleSheets).forEach(sheet => Array.from(sheet.cssRules).forEach(rule => {
+    if (!(rule instanceof CSSStyleRule)) { return; }
+    rule.selectorText.split(',').forEach(selector => {
+      const name = selector.trim().split(`.${generated}`).join('&');
+      if (selectors.includes(name)) { found[name] = withoutVendorPrefixes(rule.style.cssText); }
+    });
+  }));
+
+  const missing = selectors.filter(selector => !(selector in found));
+  if (missing.length) { throw new Error(`No style rule for ${missing.join(', ')} on ${element.className}`); }
+  return Object.fromEntries(selectors.map(selector => [selector, found[selector]]));
+};

@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import renderer, { ReactTestRendererJSON } from 'react-test-renderer';
 import MediaModal from './MediaModal';
-import { findAllNodes, findNode, textOf } from '../test/utils';
+import { declarationsOf, findAllNodes, findNode, textOf } from '../test/utils';
 
 describe('MediaModal', () => {
   const mockClose = jest.fn();
@@ -126,6 +126,16 @@ describe('MediaModal', () => {
       act(() => { target.dispatchEvent(event); });
       return event;
     };
+
+    it('places the close button above the content, at its top right', () => {
+      expect(declarationsOf(closeButton(), ['&'])).toMatchSnapshot();
+    });
+
+    it('centres the content without blocking the page behind it', () => {
+      const dialog = find('[role="dialog"]');
+
+      expect(declarationsOf(dialog, ['&'])).toMatchSnapshot();
+    });
 
     it('moves focus to the close button when it opens', () => {
       expect(document.activeElement).toBe(closeButton());
