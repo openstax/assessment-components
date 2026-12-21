@@ -9,6 +9,7 @@ import { ExerciseWrapper } from '../ExerciseWrapper';
 import { CharacterLimitByResponseSize, isFreeResponseQuestion, QuestionBody, ResponseSize } from '../QuestionBody';
 import { QuestionLevelFeedback } from '../QuestionLevelFeedback';
 import { QuestionWrapper } from '../QuestionWrapper';
+import { answerOutcome } from '../AnswersTable';
 import { numberfyId } from '../../utils';
 import type { ExerciseIcons } from '../ExerciseHeaderIcons';
 
@@ -269,6 +270,7 @@ export const Exercise = ({
               attempt_number={isFreeResponse ? undefined : state.attempt_number}
               attemptsRemaining={attemptsShown && props.hasMultipleAttempts && !isFreeResponse
                 ? state.attempts_remaining : undefined}
+              attemptsRanOut={answerOutcome(q.answers, state.correct_answer_id, state.incorrectAnswerId, state.answer_id) === 'incorrect'}
               hasUnlimitedAttempts={attemptsShown && props.hasUnlimitedAttempts}
               /*
                * Free response has always advanced after a submission whatever the assignment's

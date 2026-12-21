@@ -5,6 +5,7 @@ import { ExerciseBaseProps } from "./Exercise";
 import { QuestionBody, QuestionBodyProps } from "./QuestionBody";
 import { QuestionLevelFeedback } from "./QuestionLevelFeedback";
 import { QuestionWrapper } from "./QuestionWrapper";
+import { answerOutcome } from "./AnswersTable";
 import { numberfyId } from "../utils";
 
 export { NextButton, SaveButton } from "./QuestionWrapper";
@@ -102,6 +103,7 @@ export const ExerciseQuestion = React.forwardRef((
         canUpdateCurrentStep={canUpdateCurrentStep}
         attempt_number={attempt_number}
         attemptsRemaining={footerShown && hasMultipleAttempts ? attempts_remaining : undefined}
+        attemptsRanOut={answerOutcome(question.answers, correct_answer_id, incorrectAnswerId, answer_id) === 'incorrect'}
         hasUnlimitedAttempts={footerShown && hasUnlimitedAttempts}
         hasFeedback={hasFeedback ?? false}
         showControls={footerShown}

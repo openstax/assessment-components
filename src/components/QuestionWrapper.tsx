@@ -66,7 +66,7 @@ const AttemptsRemaining = ({ count }: { count: number }) => {
   );
 }
 
-/** Heard when the last attempt is used, and not drawn: a footer with no attempts left shows nothing. */
+/** Heard when the last attempt is used up, and not drawn: a footer with no attempts left shows nothing. */
 const NoAttemptsRemaining = styled.div`
   ${mixins.visuallyHidden()}
 `;
@@ -92,8 +92,14 @@ export interface QuestionWrapperProps extends CompactDisplayProps {
   canUpdateCurrentStep: boolean;
   /** 0 or absent → "Submit"; otherwise "Re-submit". Omit for formats that don't count attempts. */
   attempt_number?: number;
-  /** per-question attempts left. Omit for formats that do not count them. At 0, "No attempts left" is announced but not shown. */
+  /** per-question attempts left. Omit for formats that do not count them. */
   attemptsRemaining?: number;
+  /**
+   * Every attempt was used without a correct answer. With no attempts remaining, "No attempts
+   * left" is then announced but not shown. A question answered correctly also has none remaining,
+   * and says nothing about attempts.
+   */
+  attemptsRanOut?: boolean;
   /** assessment-level quiz-retry notice. Applies to every format. */
   hasUnlimitedAttempts?: boolean;
   /**
@@ -142,6 +148,7 @@ export const QuestionWrapper = ({
   canUpdateCurrentStep,
   attempt_number,
   attemptsRemaining,
+  attemptsRanOut = false,
   hasUnlimitedAttempts,
   hasFeedback,
   showControls = true,
@@ -177,7 +184,8 @@ export const QuestionWrapper = ({
   const attempts = attemptsRemaining !== undefined || hasUnlimitedAttempts
     ? <div className="attempts-left" role="status">
         {hasAttemptsLeft && <AttemptsRemaining count={attemptsRemaining} />}
-        {!hasAttemptsLeft && !hasUnlimitedAttempts && <NoAttemptsRemaining>No attempts left</NoAttemptsRemaining>}
+        {attemptsRemaining === 0 && attemptsRanOut && !hasUnlimitedAttempts &&
+          <NoAttemptsRemaining>No attempts left</NoAttemptsRemaining>}
         {hasUnlimitedAttempts ? <UnlimitedAttempts /> : null}
       </div>
     : null;

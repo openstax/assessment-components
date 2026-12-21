@@ -226,6 +226,19 @@ describe('Exercise', () => {
       expect(tree.root.findAllByProps({ className: 'step-card-footer' })).toHaveLength(0);
     });
 
+    // as a host reports a scored answer: the response moves from answer_id to one of the result ids
+    it.each([
+      ['used every attempt without a correct answer', { correct_answer_id: '1', incorrectAnswerId: '2' }, 'No attempts left'],
+      ['answered correctly', { correct_answer_id: '1', incorrectAnswerId: '' }, ''],
+    ] as [string, Partial<QuestionState>, string][])('with no attempts remaining, a learner who %s hears "%s"', (_case, result, text) => {
+      props.questionStates['1'] = {
+        ...props.questionStates['1'], is_completed: true, answer_id: undefined, attempts_remaining: 0, ...result,
+      };
+      const tree = renderer.create(<Exercise {...props} hasMultipleAttempts />);
+
+      expect(textOf(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe(text);
+    });
+
     it('shows a continue button when completed if there is another question', () => {
       props.exercise.questions.push({
         id: 2,

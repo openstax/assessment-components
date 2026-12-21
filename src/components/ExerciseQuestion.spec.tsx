@@ -91,6 +91,17 @@ describe('ExerciseQuestion', () => {
     }))).toBe('No attempts left');
   });
 
+  it.each([
+    ['still selected', { answer_id: '1', correct_answer_id: '1', incorrectAnswerId: '2' }],
+    ['known only from the correct answer id', { answer_id: undefined, correct_answer_id: '1', incorrectAnswerId: '' }],
+  ] as [string, Partial<ExerciseQuestionProps>][])(
+    'says nothing about attempts when a correct answer, %s, leaves none', (_case, answer) => {
+      expect(attemptsText(render({
+        hasMultipleAttempts: true, choicesEnabled: false, attempts_remaining: 0, attempt_number: 1, ...answer,
+      }))).toBe('');
+    }
+  );
+
   it('counts attempts only for formats that have more than one', () => {
     // ExerciseQuestion withholds attempts_remaining from the footer unless the format allows
     // multiple attempts, so the count below must not reach the learner

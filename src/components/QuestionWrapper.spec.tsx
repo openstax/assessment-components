@@ -89,7 +89,7 @@ describe('QuestionWrapper', () => {
     });
 
     it('announces that no attempts are left, without drawing it', () => {
-      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} />);
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} attemptsRanOut />);
       const none = findNode(tree.toJSON(), node => !!node.children?.includes('No attempts left'));
 
       expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('No attempts left');
@@ -98,8 +98,14 @@ describe('QuestionWrapper', () => {
       expect(none).toHaveStyleRule('clip-path', 'inset(50%)');
     });
 
+    it('keeps an empty status when a correct answer leaves no attempts', () => {
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} />);
+
+      expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('');
+    });
+
     it('does not say that no attempts are left when the quiz has unlimited attempts', () => {
-      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} hasUnlimitedAttempts={true} />);
+      const tree = renderer.create(<QuestionWrapper {...props} attemptsRemaining={0} attemptsRanOut hasUnlimitedAttempts={true} />);
 
       expect(renderedText(findNode(tree.toJSON(), byClass('attempts-left')) || null)).toBe('Unlimited quiz attempts left');
     });
@@ -113,7 +119,7 @@ describe('QuestionWrapper', () => {
     describe('as the attempts are used', () => {
       let container: HTMLDivElement;
       const draw = (attemptsRemaining: number) => act(() => {
-        ReactDOM.render(<QuestionWrapper {...props} attemptsRemaining={attemptsRemaining} />, container);
+        ReactDOM.render(<QuestionWrapper {...props} attemptsRemaining={attemptsRemaining} attemptsRanOut={attemptsRemaining === 0} />, container);
       });
       const region = () => container.querySelector('.attempts-left') as HTMLElement;
 
