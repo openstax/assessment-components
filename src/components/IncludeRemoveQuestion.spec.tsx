@@ -1,34 +1,66 @@
+import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import { IncludeRemoveQuestion } from './IncludeRemoveQuestion/index';
 import { colors } from '../theme';
 import { byClass, findAllNodes, textOf } from '../test/utils';
 
 describe('IncludeRemoveQuestion', () => {
-  it.each`
-    buttonVariant
-    ${'include'}
-    ${'remove'}
-  `('matches snapshot', ({ buttonVariant }: { buttonVariant: 'include' | 'remove' }) => {
-    const mockIncludeHandler = jest.fn();
-    const mockRemoveHandler = jest.fn();
-    const mockOnClickDetails = jest.fn();
-    const component = renderer.create(
-      <IncludeRemoveQuestion 
-        buttonVariant={buttonVariant} 
-        onIncludeHandler={mockIncludeHandler} 
-        onRemoveHandler={mockRemoveHandler}
-        onClickDetails={mockOnClickDetails}
-      />
-    );
-  
-    renderer.act(() => {
-        component.root.findAllByType('button')[0].props.onClick();
-        component.root.findAllByType('button')[1].props.onClick();
+  describe('buttons', () => {
+    const setup = (buttonVariant: 'include' | 'remove') => {
+      const handlers = { onIncludeHandler: jest.fn(), onRemoveHandler: jest.fn(), onClickDetails: jest.fn() };
+      const component = renderer.create(<IncludeRemoveQuestion buttonVariant={buttonVariant} {...handlers} />);
+      const [action, details] = component.root.findAllByType('button');
+      return { handlers, action, details, icons: component.root.findAllByType('svg'), tree: component.toJSON() };
+    };
+
+    it.each`
+      buttonVariant | icon       | colour
+      ${'include'}  | ${'plus'}  | ${colors.palette.mediumBlue}
+      ${'remove'}   | ${'minus'} | ${colors.palette.orange}
+    `('the $buttonVariant button shows a $icon icon on a $colour fill', ({ buttonVariant, icon, colour }) => {
+      const { action, icons, tree } = setup(buttonVariant);
+
+      const [button] = findAllNodes(tree, node => node.type === 'button');
+      const [svg] = findAllNodes(tree, node => node.type === 'svg');
+
+      expect(action.props.className).toContain(buttonVariant);
+      expect(button).toHaveStyleRule('background-color', colour, { modifier: `&.${buttonVariant}` });
+      expect(icons[0].props['data-icon']).toBe(icon);
+      expect(svg).toHaveStyleRule('color', colour, { modifier: `&.${buttonVariant}` });
     });
-    
-    expect(buttonVariant === 'include' ? mockIncludeHandler : mockRemoveHandler).toHaveBeenCalled();
-    expect(mockOnClickDetails).toHaveBeenCalled();
-    expect(component).toMatchSnapshot();
+
+    it('shows an ellipsis icon on the details button in both variants', () => {
+      (['include', 'remove'] as const).forEach(buttonVariant => {
+        const { details, icons } = setup(buttonVariant);
+
+        expect(details.props.className).toContain('details');
+        expect(icons[1].props['data-icon']).toBe('ellipsis');
+      });
+    });
+
+    it.each`
+      buttonVariant | called             | notCalled
+      ${'include'}  | ${'onIncludeHandler'} | ${'onRemoveHandler'}
+      ${'remove'}   | ${'onRemoveHandler'}  | ${'onIncludeHandler'}
+    `('pressing the $buttonVariant button calls only $called', ({ buttonVariant, called, notCalled }) => {
+      const { handlers, action } = setup(buttonVariant);
+
+      renderer.act(() => action.props.onClick());
+
+      expect(handlers[called as keyof typeof handlers]).toHaveBeenCalledTimes(1);
+      expect(handlers[notCalled as keyof typeof handlers]).not.toHaveBeenCalled();
+      expect(handlers.onClickDetails).not.toHaveBeenCalled();
+    });
+
+    it('pressing the details button calls only onClickDetails', () => {
+      const { handlers, details } = setup('include');
+
+      renderer.act(() => details.props.onClick());
+
+      expect(handlers.onClickDetails).toHaveBeenCalledTimes(1);
+      expect(handlers.onIncludeHandler).not.toHaveBeenCalled();
+      expect(handlers.onRemoveHandler).not.toHaveBeenCalled();
+    });
   });
 
   describe('accessible names', () => {
