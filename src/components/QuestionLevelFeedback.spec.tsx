@@ -5,7 +5,7 @@ import { act } from 'react-dom/test-utils';
 import { Content } from './Content';
 import { QuestionLevelFeedback } from './QuestionLevelFeedback';
 import { colors } from '../theme';
-import { findNode } from '../test/utils';
+import { findNode, textOf } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
@@ -68,7 +68,7 @@ describe('QuestionLevelFeedback', () => {
     });
   });
 
-  it('matches snapshot with everything it can render', () => {
+  it('shows the score, then the grader\'s comment, then the detailed solution', () => {
     const tree = renderer.create(
       <QuestionLevelFeedback
         score={{ raw: 9, max: 10 }}
@@ -76,7 +76,16 @@ describe('QuestionLevelFeedback', () => {
         detailedSolution='Because eleven has no divisors but itself and one.'
       />
     ).toJSON();
-    expect(tree).toMatchSnapshot();
+    const text = textOf(tree);
+    const positions = [
+      'Score: 9/10',
+      'Feedback: Good work overall.',
+      'Detailed solution:',
+      'Because eleven has no divisors but itself and one.',
+    ].map(part => text.indexOf(part));
+
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
   it('renders the grading comment as plain text, not through Content', () => {
