@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { focusTargetProps } from '../helpers/focusTarget';
 import { useAssessmentSection } from '../hooks/useAssessmentSection';
 import { useFocusAfterSave } from '../hooks/useFocusAfterSave';
-import { colors } from '../theme';
+import { colors, mixins } from '../theme';
 import { ID } from '../types';
 import Button from './Button';
 import { CompactDisplayProps } from './compactDisplay';
@@ -66,6 +66,11 @@ const AttemptsRemaining = ({ count }: { count: number }) => {
   );
 }
 
+/** Heard when the last attempt is used, and not drawn: a footer with no attempts left shows nothing. */
+const NoAttemptsRemaining = styled.div`
+  ${mixins.visuallyHidden()}
+`;
+
 const UnlimitedAttempts = () => {
   return (
     <div>Unlimited quiz attempts left</div>
@@ -87,7 +92,7 @@ export interface QuestionWrapperProps extends CompactDisplayProps {
   canUpdateCurrentStep: boolean;
   /** 0 or absent → "Submit"; otherwise "Re-submit". Omit for formats that don't count attempts. */
   attempt_number?: number;
-  /** per-question attempts left. Rendered when > 0. */
+  /** per-question attempts left. Omit for formats that do not count them. At 0, "No attempts left" is announced but not shown. */
   attemptsRemaining?: number;
   /** assessment-level quiz-retry notice. Applies to every format. */
   hasUnlimitedAttempts?: boolean;
@@ -166,12 +171,15 @@ export const QuestionWrapper = ({
 
   const { controlsRef, save, onControlsBlur } = useFocusAfterSave({ apiIsPending, onAnswerSave });
 
-  const attempts = (attemptsRemaining !== undefined && attemptsRemaining > 0) || hasUnlimitedAttempts
-    ? <span className="attempts-left" role="status">
-        {attemptsRemaining !== undefined && attemptsRemaining > 0 &&
-          <AttemptsRemaining count={attemptsRemaining} />}
+  const hasAttemptsLeft = attemptsRemaining !== undefined && attemptsRemaining > 0;
+  // Mounted whenever attempts are counted, including at none left, so the region is in the page
+  // to announce the change when the last attempt is used.
+  const attempts = attemptsRemaining !== undefined || hasUnlimitedAttempts
+    ? <div className="attempts-left" role="status">
+        {hasAttemptsLeft && <AttemptsRemaining count={attemptsRemaining} />}
+        {!hasAttemptsLeft && !hasUnlimitedAttempts && <NoAttemptsRemaining>No attempts left</NoAttemptsRemaining>}
         {hasUnlimitedAttempts ? <UnlimitedAttempts /> : null}
-      </span>
+      </div>
     : null;
 
   /** The footer's controls, for the arrangement that applies, and whether any of them can be used. */

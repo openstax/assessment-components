@@ -84,11 +84,11 @@ describe('ExerciseQuestion', () => {
     }))).toBe('1 attempt left');
   });
 
-  it('renders no attempts remaining', () => {
+  it('announces that no attempts remain', () => {
     expect(attemptsText(render({
       hasMultipleAttempts: true, choicesEnabled: false, attempts_remaining: 0, attempt_number: 2,
       incorrectAnswerId: '2',
-    }))).toBe('');
+    }))).toBe('No attempts left');
   });
 
   it('counts attempts only for formats that have more than one', () => {
