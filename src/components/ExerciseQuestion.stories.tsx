@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { ExerciseQuestion } from './ExerciseQuestion';
 import { ExerciseWrapper } from './ExerciseWrapper';
@@ -162,10 +162,11 @@ export const SubmitUntilAttemptsRunOut = () => {
   const [state, setState] = useState(initial);
   const [apiIsPending, setApiIsPending] = useState(false);
   const attemptNumber = 2 - state.attemptsRemaining;
+  const saveTimeout = useRef<ReturnType<typeof setTimeout>>();
 
   const save = () => {
     setApiIsPending(true);
-    setTimeout(() => {
+    saveTimeout.current = setTimeout(() => {
       setApiIsPending(false);
       setState(current => {
         const attemptsRemaining = current.attemptsRemaining - 1;
@@ -174,6 +175,12 @@ export const SubmitUntilAttemptsRunOut = () => {
           : { ...current, incorrectAnswerId: current.answerId, attemptsRemaining, isCompleted: attemptsRemaining === 0 };
       });
     }, 1000);
+  };
+
+  const startOver = () => {
+    clearTimeout(saveTimeout.current);
+    setApiIsPending(false);
+    setState(initial);
   };
 
   return <>
@@ -198,6 +205,6 @@ export const SubmitUntilAttemptsRunOut = () => {
       onAnswerChange={(answer) => setState(current => ({ ...current, answerId: String(answer.id) }))}
       onAnswerSave={save}
     />
-    <button type="button" onClick={() => setState(initial)}>Start over</button>
+    <button type="button" onClick={startOver}>Start over</button>
   </>;
 };
