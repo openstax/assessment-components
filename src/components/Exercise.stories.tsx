@@ -326,6 +326,54 @@ export const IncorrectWithFeedbackAndSolution = () => {
   );
 };
 
+/**
+ * Submitting returns the answer's feedback and the detailed solution in the same update, so a
+ * screen reader gets the answer-level and question-level announcements at the same moment.
+ * True is correct and False is not.
+ */
+export const SubmitReturnsFeedbackAndSolution = () => {
+  const [selectedAnswerId, setSelectedAnswerId] = useState<number>(0);
+  const [apiIsPending, setApiIsPending] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const props = exerciseWithQuestionStatesProps();
+  const isIncorrect = selectedAnswerId === 2;
+  props.exercise.questions[0].stem_html = 'Eleven is a prime number.';
+  props.questionStates['1'] = {
+    ...props.questionStates['1'],
+    answer_id: selectedAnswerId,
+    apiIsPending,
+    is_completed: isCompleted,
+    canAnswer: !isCompleted,
+    needsSaved: !isCompleted,
+    attempt_number: isCompleted ? 1 : 0,
+    ...(isCompleted ? {
+      correct_answer_id: '1',
+      incorrectAnswerId: isIncorrect ? '2' : 0,
+      feedback_html: isIncorrect ? 'Check which numbers divide eleven.' : 'Right.',
+      solution: {
+        content_html: 'Eleven has no divisors but one and itself.',
+        solution_type: 'detailed',
+      },
+    } : {}),
+  };
+
+  return (
+    <Exercise
+      {...props}
+      onAnswerChange={(a: Omit<Answer, 'id'> & { id: number; question_id: number }) => {
+        setSelectedAnswerId(a.id);
+      }}
+      onAnswerSave={() => {
+        setApiIsPending(true);
+        setTimeout(() => {
+          setApiIsPending(false);
+          setIsCompleted(true);
+        }, 1000);
+      }}
+    />
+  );
+};
+
 export const IncorrectWithFeedbackAndSolutionWrappingText = () => {
   const props: ExerciseWithQuestionStatesProps =
     exerciseWithQuestionStatesProps();

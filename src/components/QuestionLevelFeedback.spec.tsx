@@ -95,6 +95,27 @@ describe('QuestionLevelFeedback', () => {
       .toContain('<b>2 < 3</b>');
   });
 
+  it('shows the score in bold, in the surrounding type size', () => {
+    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9, max: 10 }} />).toJSON();
+    const score = findNode(tree, node => !!node.children?.includes('Score: ')) as renderer.ReactTestRendererJSON;
+
+    expect(score).toHaveStyleRule('font-weight', 'bold');
+    expect(score).toHaveStyleRule('font-size', 'inherit');
+    expect(score).toHaveStyleRule('color', colors.palette.neutralDarker);
+  });
+
+  it("keeps the line breaks in a grader's comment, after a bold label", () => {
+    const tree = renderer.create(<QuestionLevelFeedback gradingComments={'Good start.\n\nNow cite a source.'} />).toJSON();
+    const comment = findNode(tree, node => !!node.children?.includes('Good start.\n\nNow cite a source.')) as renderer.ReactTestRendererJSON;
+    const modifier = { modifier: '.feedback-label' };
+
+    expect(comment).toHaveStyleRule('white-space', 'pre-wrap');
+    expect(comment).toHaveStyleRule('font-size', 'inherit');
+    expect(comment).toHaveStyleRule('color', colors.palette.neutralDarker);
+    expect(comment).toHaveStyleRule('font-weight', 'bold', modifier);
+    expect(comment).toHaveStyleRule('color', colors.palette.neutralDarker, modifier);
+  });
+
   it('renders no score until both halves of it are known', () => {
     const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9 }} />).toJSON() as renderer.ReactTestRendererJSON;
     expect(tree.children).toBeNull();

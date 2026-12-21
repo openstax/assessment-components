@@ -535,7 +535,7 @@ describe('Exercise focus, once an updated free response is saved', () => {
       expect(region().textContent).toBe('');
     });
 
-    it('is in a preview only once there is feedback for it', () => {
+    it('adds no footer to a preview with no feedback', () => {
       const drawPreview = (state: Partial<QuestionState>) => act(() => {
         ReactDOM.render(<Exercise
           exercise={exercise}
