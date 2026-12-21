@@ -349,7 +349,7 @@ export const SubmitReturnsFeedbackAndSolution = () => {
     ...(isCompleted ? {
       correct_answer_id: '1',
       incorrectAnswerId: isIncorrect ? '2' : 0,
-      feedback_html: isIncorrect ? 'Check which numbers divide eleven.' : 'Right.',
+      feedback_html: isIncorrect ? 'Check which numbers divide eleven.' : '',
       solution: {
         content_html: 'Eleven has no divisors but one and itself.',
         solution_type: 'detailed',
