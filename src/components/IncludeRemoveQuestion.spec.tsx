@@ -18,25 +18,27 @@ describe('IncludeRemoveQuestion', () => {
       ${'include'}  | ${'plus'}  | ${colors.palette.mediumBlue}
       ${'remove'}   | ${'minus'} | ${colors.palette.orange}
     `('the $buttonVariant button shows a $icon icon on a $colour fill', ({ buttonVariant, icon, colour }) => {
-      const { action, icons, tree } = setup(buttonVariant);
+      const { icons, tree } = setup(buttonVariant);
 
       const [button] = findAllNodes(tree, node => node.type === 'button');
       const [svg] = findAllNodes(tree, node => node.type === 'svg');
 
-      expect(action.props.className).toContain(buttonVariant);
+      expect(byClass(buttonVariant)(button)).toBe(true);
       expect(button).toHaveStyleRule('background-color', colour, { modifier: `&.${buttonVariant}` });
       expect(icons[0].props['data-icon']).toBe(icon);
+      expect(byClass(buttonVariant)(svg)).toBe(true);
       expect(svg).toHaveStyleRule('color', colour, { modifier: `&.${buttonVariant}` });
     });
 
     it('shows an ellipsis icon on the dark grey details button in both variants', () => {
       (['include', 'remove'] as const).forEach(buttonVariant => {
-        const { details, icons, tree } = setup(buttonVariant);
+        const { icons, tree } = setup(buttonVariant);
         const [, button] = findAllNodes(tree, node => node.type === 'button');
         const [, svg] = findAllNodes(tree, node => node.type === 'svg');
 
-        expect(details.props.className).toContain('details');
+        expect(byClass('details')(button)).toBe(true);
         expect(icons[1].props['data-icon']).toBe('ellipsis');
+        expect(byClass('details')(svg)).toBe(true);
         expect(button).toHaveStyleRule('background-color', colors.palette.neutralDarker, { modifier: '&.details' });
         expect(svg).toHaveStyleRule('color', colors.palette.neutralDarker, { modifier: '&.details' });
       });
