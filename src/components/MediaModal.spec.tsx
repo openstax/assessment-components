@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import renderer, { ReactTestRendererJSON } from 'react-test-renderer';
 import MediaModal from './MediaModal';
-import { contrastRatio, findAllNodes, findNode, textOf } from '../test/utils';
+import { contrastRatio, findAllNodes, findNode, overWhite, textOf } from '../test/utils';
 
 describe('MediaModal', () => {
   const mockClose = jest.fn();
@@ -154,10 +154,8 @@ describe('MediaModal', () => {
     // the overlay is partly transparent, so it is measured over a white page, the worst case
     it('is dark enough that the white close icon is 3:1 or better against it', () => {
       const overlay = find('[role="dialog"]').parentElement as HTMLElement;
-      const [red, green, blue, alpha = 1] = (getComputedStyle(overlay).backgroundColor.match(/[\d.]+/g) || []).map(Number);
-      const overOnWhite = [red, green, blue].map(channel => channel * alpha + 255 * (1 - alpha));
 
-      expect(contrastRatio('#ffffff', `rgb(${overOnWhite.join(',')})`)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio('#ffffff', overWhite(getComputedStyle(overlay).backgroundColor))).toBeGreaterThanOrEqual(3);
     });
 
     it('moves focus to the close button when it opens', () => {
