@@ -43,7 +43,7 @@ describe('ExerciseToolbar', () => {
     expect(links.map(link => link.props.href)).toEqual([topic.url, errata.url]);
   });
 
-  it('has no links for an icon that has no url, such as the info icon', () => {
+  it('makes no link for an icon that has no url, such as the info icon', () => {
     expect(linksOf(toolbarOf({ info: { type: 'multiple-choice' } }))).toEqual([]);
   });
 

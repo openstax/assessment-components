@@ -1,7 +1,7 @@
 import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import { ExerciseHeaderIcons, ExerciseIcons } from './ExerciseHeaderIcons';
-import { findAllNodes, findNode, textOf } from '../test/utils';
+import { byClass, findAllNodes, findNode, textOf } from '../test/utils';
 
 type Json = renderer.ReactTestRendererJSON;
 
@@ -60,7 +60,7 @@ describe('ExerciseHeaderIcons', () => {
     expect(others).toEqual([]);
     expect(item.props['aria-label']).toBe(explanation);
     expect(item.props.href).toBeUndefined();
-    expect(textOf(findNode(item, node => String(node.props?.className || '').includes('content')) ?? null)).toBe(explanation);
+    expect(textOf(findNode(item, byClass('content')) ?? null)).toBe(explanation);
   });
 
   it.each([
@@ -93,24 +93,15 @@ describe('ExerciseHeaderIcons', () => {
       expect(item).not.toHaveStyleRule('display', 'none', mobileMedia);
     });
 
-    it('settles each icon on its own setting', () => {
-      const [topicItem, errataItem] = itemsOf({
-        topic: { ...topic, location: { header: { desktop: false, mobile: true } } },
-        errata,
-      });
+    it.each([
+      ['topic', { topic: { ...topic, location: { header: { desktop: false, mobile: true } } }, errata }],
+      ['errata', { topic, errata: { ...errata, location: { header: { desktop: false, mobile: true } } } }],
+    ] as const)('shows the %s icon only where its own setting allows', (name, icons) => {
+      const [topicItem, errataItem] = itemsOf(icons);
+      const [own, other] = name === 'topic' ? [topicItem, errataItem] : [errataItem, topicItem];
 
-      expect(topicItem).toHaveStyleRule('display', 'none', desktopMedia);
-      expect(errataItem).not.toHaveStyleRule('display', 'none', desktopMedia);
-    });
-
-    it('settles the errata icon on its own setting', () => {
-      const [topicItem, errataItem] = itemsOf({
-        topic,
-        errata: { ...errata, location: { header: { desktop: false, mobile: true } } },
-      });
-
-      expect(topicItem).not.toHaveStyleRule('display', 'none', desktopMedia);
-      expect(errataItem).toHaveStyleRule('display', 'none', desktopMedia);
+      expect(own).toHaveStyleRule('display', 'none', desktopMedia);
+      expect(other).not.toHaveStyleRule('display', 'none', desktopMedia);
     });
 
     it('follows the setting for the info icon too', () => {
