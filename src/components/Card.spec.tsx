@@ -1,5 +1,7 @@
+import 'jest-styled-components';
 import { StepCard, StepCardProps, TaskStepCard, TaskStepCardProps } from './Card';
-import renderer, { ReactTestInstance } from 'react-test-renderer';
+import renderer, { ReactTestInstance, ReactTestRendererJSON } from 'react-test-renderer';
+import { findNode, textOf } from '../test/utils';
 
 /** An element's text, as read: what is hidden from screen readers is left out. */
 const readText = (node: ReactTestInstance | string): string => typeof node === 'string' ? node
@@ -21,14 +23,28 @@ describe('TaskStepCard', () => {
     }
   });
 
-  it('matches snapshot', () => {
-    const tree = renderer.create(
-      <TaskStepCard {...props} />
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
+  const render = (extra: Partial<TaskStepCardProps> = {}) => renderer.create(<TaskStepCard {...props} {...extra} />);
+  const headingOf = (tree: renderer.ReactTestRenderer) =>
+    tree.root.find(node => typeof node.type === 'string' && /\bquestion-info\b/.test(node.props.className ?? ''));
+
+  it("names the question with the step's uid", () => {
+    expect(readText(headingOf(render()))).toBe('Question 1|ID: 1234@1');
   });
 
+  it('marks the card as an exercise step, keeping a class it is given', () => {
+    const classes = (tree: renderer.ReactTestRenderer) => tree.root
+      .findAll(node => typeof node.type === 'string' && String(node.props.className).includes('exercise-step'))
+      .map(node => String(node.props.className).split(/\s+/));
 
+    expect(classes(render())[0]).toContain('exercise-step');
+    expect(classes(render({ className: 'mine' }))[0]).toEqual(expect.arrayContaining(['exercise-step', 'mine']));
+  });
+
+  it('renders its children in the card body', () => {
+    const tree = render({ children: 'Step content' });
+
+    expect(readText(tree.root.find(node => typeof node.type === 'string' && node.props.className === 'step-card'))).toContain('Step content');
+  });
 });
 
 describe('StepCard', () => {
@@ -42,18 +58,104 @@ describe('StepCard', () => {
     }
   });
 
-  it('matches snapshot', () => {
-    const tree = renderer.create(
-      <StepCard {...props}>Question content</StepCard>
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
+  const jsonOf = (element: JSX.Element) => renderer.create(element).toJSON() as ReactTestRendererJSON;
+  const headingOf = (tree: renderer.ReactTestRenderer) =>
+    tree.root.find(node => typeof node.type === 'string' && /\bquestion-info\b/.test(node.props.className ?? ''));
+
+  describe('header', () => {
+    it('names the question and its id', () => {
+      const tree = renderer.create(<StepCard {...props} questionId="abc@1">Question content</StepCard>);
+
+      expect(readText(headingOf(tree))).toBe('Question 1|ID: abc@1');
+    });
+
+    it('reads a range of questions as "through", for one question or several', () => {
+      const several = renderer.create(<StepCard {...props} numberOfQuestions={3}>Question content</StepCard>);
+
+      expect(readText(headingOf(several))).toBe('Questions 1 through 3|ID:');
+      expect(readText(headingOf(renderer.create(<StepCard {...props}>Question content</StepCard>)))).toBe('Question 1|ID:');
+    });
+
+    it('hides the word "through" from the eye, which sees the dash instead', () => {
+      const through = findNode(jsonOf(<StepCard {...props} numberOfQuestions={3}>Question content</StepCard>), node => node.type === 'span' && textOf(node) === 'through');
+
+      expect(through).toHaveStyleRule('position', 'absolute');
+      expect(through).toHaveStyleRule('clip-path', 'inset(50%)');
+    });
+
+    it('shows its available points in the header', () => {
+      const tree = renderer.create(<StepCard {...props}>Question content</StepCard>);
+
+      expect(readText(tree.root.findByProps({ className: 'points' }))).toBe('1.0 Points');
+    });
+
+    it('shows what it is given for the right of the header, with or without points', () => {
+      const withoutPoints = renderer.create(
+        <StepCard {...props} availablePoints={undefined} rightHeaderChildren={<b>Badge</b>}>Question content</StepCard>
+      );
+
+      expect(withoutPoints.root.findAllByProps({ className: 'points' })).toHaveLength(0);
+      expect(readText(withoutPoints.root.findByType('b'))).toBe('Badge');
+    });
+
+    it('leaves the right of the header out when there are no points and nothing to show there', () => {
+      const header = jsonOf(<StepCard {...props} availablePoints={undefined}>Question content</StepCard>);
+      const headerNode = findNode(header, node => String(node.props.className).includes('step-card-header')) as ReactTestRendererJSON;
+
+      expect(headerNode.children).toHaveLength(1);
+    });
+
+    it('shows its left header content and its title content around the question number', () => {
+      const tree = renderer.create(
+        <StepCard {...props} leftHeaderChildren={<i>Left</i>} headerTitleChildren={<u>Title</u>}>Question content</StepCard>
+      );
+
+      expect(readText(tree.root.findByType('i'))).toBe('Left');
+      expect(readText(headingOf(tree))).toBe('TitleQuestion 1|ID:');
+    });
   });
 
-  it('matches snapshot with more than one question', () => {
-    const tree = renderer.create(
-      <StepCard {...props} numberOfQuestions={3}>Question content</StepCard>
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
+  describe('frame', () => {
+    it('keeps the legacy hooks existing stylesheets select on', () => {
+      const outer = jsonOf(<StepCard {...props}>Question content</StepCard>);
+
+      expect(String(outer.props.className)).toContain('step-card-outer');
+      expect(outer.props['data-task-step-id']).toBe('0');
+    });
+
+    it('puts the header above the body, which holds its children', () => {
+      const tree = renderer.create(<StepCard {...props}>Question content</StepCard>);
+      const card = tree.root.findByProps({ className: 'step-card' });
+      const [header, body] = card.children as ReactTestInstance[];
+
+      expect(String(header.props.className)).toContain('step-card-header');
+      expect(readText(body)).toBe('Question content');
+    });
+
+    it('marks the selected card', () => {
+      const classOf = (selected: boolean) =>
+        String((jsonOf(<StepCard {...props} selected={selected}>Question content</StepCard>).children?.[0] as ReactTestRendererJSON).props.className);
+
+      expect(classOf(true)).toContain('is-selected');
+      expect(classOf(false)).not.toContain('is-selected');
+    });
+
+    it('sizes its text from the one base size, scaled by the text size control', () => {
+      const inner = (baseFontSize?: string) => jsonOf(<StepCard {...props} baseFontSize={baseFontSize}>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      expect(inner()).toHaveStyleRule('font-size', expect.stringMatching(/^calc\(1\.8rem \* var\(--content-text-scale,\s*1\)\)$/));
+      expect(inner('2.4rem')).toHaveStyleRule('font-size', expect.stringMatching(/^calc\(2\.4rem \* var\(--content-text-scale,\s*1\)\)$/));
+    });
+
+    it('offers its gutters to the sections inside it, narrowing them to the compact spacing', () => {
+      const inner = (compactDisplay: boolean) =>
+        jsonOf(<StepCard {...props} compactDisplay={compactDisplay}>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      ['--step-card-gutter', '--step-card-gutter-top', '--step-card-gutter-bottom'].forEach(gutter => {
+        expect(inner(false)).toHaveStyleRule(gutter, expect.any(String));
+        expect(inner(true)).toHaveStyleRule(gutter, 'var(--spacing)', { modifier: '&&' });
+      });
+    });
   });
 
   it('makes its body a focusable group named by its header\'s question numbers when it has a focus target id', () => {
