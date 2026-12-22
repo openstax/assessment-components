@@ -49,8 +49,10 @@ describe('TaskStepCard', () => {
 
   it('renders its children in the card body', () => {
     const tree = render({ children: 'Step content' });
+    const card = tree.root.find(node => typeof node.type === 'string' && node.props.className === 'step-card');
+    const [, body] = card.children as ReactTestInstance[];
 
-    expect(readText(tree.root.find(node => typeof node.type === 'string' && node.props.className === 'step-card'))).toContain('Step content');
+    expect(readText(body)).toBe('Step content');
   });
 });
 
@@ -90,17 +92,20 @@ describe('StepCard', () => {
       expect(through).toHaveStyleRule('clip-path', 'inset(50%)');
     });
 
-    it('shows its available points in the header', () => {
+    it('puts its available points in the header markup', () => {
       const tree = renderer.create(<StepCard {...props}>Question content</StepCard>);
 
       expect(readText(tree.root.findByProps({ className: 'points' }))).toBe('1.0 Points');
     });
 
-    it('shows what it is given for the right of the header, with or without points', () => {
+    it('keeps what it is given for the right of the header, with or without points', () => {
+      const withPoints = renderer.create(<StepCard {...props} rightHeaderChildren={<b>Badge</b>}>Question content</StepCard>);
       const withoutPoints = renderer.create(
         <StepCard {...props} availablePoints={undefined} rightHeaderChildren={<b>Badge</b>}>Question content</StepCard>
       );
 
+      expect(readText(withPoints.root.findByProps({ className: 'points' }))).toBe('1.0 Points');
+      expect(readText(withPoints.root.findByType('b'))).toBe('Badge');
       expect(withoutPoints.root.findAllByProps({ className: 'points' })).toHaveLength(0);
       expect(readText(withoutPoints.root.findByType('b'))).toBe('Badge');
     });
@@ -145,6 +150,34 @@ describe('StepCard', () => {
 
       expect(classOf(true)).toContain('is-selected');
       expect(classOf(false)).not.toContain('is-selected');
+    });
+
+    it('keeps the selected card\'s own rules above the compact display\'s, which are doubled to outrank the breakpoints', () => {
+      const inner = jsonOf(<StepCard {...props} selected compactDisplay>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      expect(inner).toHaveStyleRule('border-width', expect.any(String), { modifier: '&&.is-selected' });
+      expect(inner).toHaveStyleRule('--step-card-surface', expect.any(String), { modifier: '&&.is-selected' });
+    });
+
+    it('keeps its own props off the DOM element', () => {
+      const inner = jsonOf(<StepCard {...props} baseFontSize="2rem" compactDisplay>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      expect(inner.props).not.toHaveProperty('baseFontSize');
+      expect(inner.props).not.toHaveProperty('compactDisplay');
+    });
+
+    it('leaves room above the card when the window scrolls to it', () => {
+      const inner = jsonOf(<StepCard {...props} scrollTargetId="card">Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      expect(inner).toHaveStyleRule('scroll-margin-top', expect.any(String), { modifier: '&[id]' });
+    });
+
+    it('draws the focus ring inside the body, which the card would otherwise clip', () => {
+      const card = findNode(jsonOf(<StepCard {...props} focusTargetId="section">Question content</StepCard>), node => node.props.className === 'step-card') as ReactTestRendererJSON;
+      const body = (card.children as ReactTestRendererJSON[])[1];
+
+      expect(body.props.id).toBe('section');
+      expect(body).toHaveStyleRule('outline-offset', expect.stringMatching(/^-/), { modifier: ':focus-visible' });
     });
 
     it('sizes its text from the one base size, scaled by the text size control', () => {
