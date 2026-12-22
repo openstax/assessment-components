@@ -1,12 +1,43 @@
 import 'jest-styled-components';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { StepCard, StepCardProps, TaskStepCard, TaskStepCardProps } from './Card';
 import renderer, { ReactTestInstance, ReactTestRendererJSON } from 'react-test-renderer';
+import { colors } from '../theme';
 import { findNode, textOf } from '../test/utils';
 
 /** An element's text, as read: what is hidden from screen readers is left out. */
 const readText = (node: ReactTestInstance | string): string => typeof node === 'string' ? node
   : node.props['aria-hidden'] === 'true' ? ''
   : node.children.map(readText).join('').replace(/\s+/g, ' ').trim();
+
+/** Class, attribute and pseudo-class count of a selector: all this stylesheet's selectors need to be ranked. */
+const specificityOf = (selector: string) =>
+  (selector.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) || []).length;
+
+/**
+ * The value the browser would use for `property` on `element`: the declaration with the highest
+ * selector specificity among the rules that match it, the later rule winning a tie. Rules inside
+ * media queries count as matching, which is the worst case for a rule meant to outrank them.
+ */
+const effectiveValue = (element: Element, property: string) => {
+  const matching: { value: string; specificity: number }[] = [];
+  const visit = (rules: CSSRuleList) => Array.from(rules).forEach(rule => {
+    if (rule instanceof CSSStyleRule) {
+      const value = rule.style.getPropertyValue(property);
+      if (!value) { return; }
+      const selectors = rule.selectorText.split(',').map(selector => selector.trim()).filter(selector => element.matches(selector));
+      if (selectors.length) { matching.push({ value, specificity: Math.max(...selectors.map(specificityOf)) }); }
+    } else if ('cssRules' in rule) {
+      visit((rule as CSSGroupingRule).cssRules);
+    }
+  });
+  Array.from(document.styleSheets).forEach(sheet => visit(sheet.cssRules));
+
+  return matching.reduce<{ value: string; specificity: number } | undefined>(
+    (winner, next) => !winner || next.specificity >= winner.specificity ? next : winner, undefined
+  )?.value;
+};
 
 describe('TaskStepCard', () => {
   let props: TaskStepCardProps;
@@ -152,11 +183,55 @@ describe('StepCard', () => {
       expect(classOf(false)).not.toContain('is-selected');
     });
 
-    it('keeps the selected card\'s own rules above the compact display\'s, which are doubled to outrank the breakpoints', () => {
-      const inner = jsonOf(<StepCard {...props} selected compactDisplay>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+    describe('in the page', () => {
+      let container: HTMLDivElement;
 
-      expect(inner).toHaveStyleRule('border-width', expect.any(String), { modifier: '&&.is-selected' });
-      expect(inner).toHaveStyleRule('--step-card-surface', expect.any(String), { modifier: '&&.is-selected' });
+      beforeEach(() => {
+        container = document.createElement('div');
+        document.body.appendChild(container);
+      });
+
+      afterEach(() => {
+        act(() => { ReactDOM.unmountComponentAtNode(container); });
+        container.remove();
+      });
+
+      const cardWith = (extra: Partial<StepCardProps>) => {
+        act(() => { ReactDOM.render(<StepCard {...props} {...extra}>Question content</StepCard>, container); });
+        return container.querySelector('.step-card-outer > div') as Element;
+      };
+
+      it('gives a selected card its own surface and rule width, even when it is compact', () => {
+        const compact = cardWith({ compactDisplay: true });
+        const [surface, ruleWidth, border] = ['--step-card-surface', '--step-card-rule-width', 'border-width'].map(property => effectiveValue(compact, property));
+        act(() => { ReactDOM.unmountComponentAtNode(container); });
+        const selected = cardWith({ compactDisplay: true, selected: true });
+
+        expect(effectiveValue(selected, '--step-card-surface')).toBe(colors.card.header.background);
+        expect(effectiveValue(selected, '--step-card-surface')).not.toBe(surface);
+        expect(effectiveValue(selected, '--step-card-rule-width')).not.toBe(ruleWidth);
+        expect(effectiveValue(selected, 'border-width')).toBeDefined();
+        expect(border).toBeUndefined();
+      });
+
+      it('narrows the gutters to the compact spacing over the breakpoints', () => {
+        const gutters = ['--step-card-gutter', '--step-card-gutter-top', '--step-card-gutter-bottom'];
+        const regular = cardWith({});
+        const regularValues = gutters.map(gutter => effectiveValue(regular, gutter));
+        act(() => { ReactDOM.unmountComponentAtNode(container); });
+        const compact = cardWith({ compactDisplay: true });
+
+        regularValues.forEach(value => { expect(value).toBeDefined(); expect(value).not.toBe('var(--spacing)'); });
+        gutters.forEach(gutter => expect(effectiveValue(compact, gutter)).toBe('var(--spacing)'));
+      });
+    });
+
+    it('defines the gutters the sections inside it read', () => {
+      const inner = jsonOf(<StepCard {...props}>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
+
+      ['--step-card-gutter', '--step-card-gutter-top', '--step-card-gutter-bottom'].forEach(gutter => {
+        expect(inner).toHaveStyleRule(gutter, expect.any(String));
+      });
     });
 
     it('keeps its own props off the DOM element', () => {
@@ -185,16 +260,6 @@ describe('StepCard', () => {
 
       expect(inner()).toHaveStyleRule('font-size', expect.stringMatching(/^calc\(1\.8rem \* var\(--content-text-scale,\s*1\)\)$/));
       expect(inner('2.4rem')).toHaveStyleRule('font-size', expect.stringMatching(/^calc\(2\.4rem \* var\(--content-text-scale,\s*1\)\)$/));
-    });
-
-    it('offers its gutters to the sections inside it, narrowing them to the compact spacing', () => {
-      const inner = (compactDisplay: boolean) =>
-        jsonOf(<StepCard {...props} compactDisplay={compactDisplay}>Question content</StepCard>).children?.[0] as ReactTestRendererJSON;
-
-      ['--step-card-gutter', '--step-card-gutter-top', '--step-card-gutter-bottom'].forEach(gutter => {
-        expect(inner(false)).toHaveStyleRule(gutter, expect.any(String));
-        expect(inner(true)).toHaveStyleRule(gutter, 'var(--spacing)', { modifier: '&&' });
-      });
     });
   });
 
