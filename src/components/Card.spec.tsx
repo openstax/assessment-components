@@ -15,13 +15,14 @@ const readText = (node: ReactTestInstance | string): string => typeof node === '
 const specificityOf = (selector: string) =>
   (selector.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) || []).length;
 
+// Lengths in px or rem as pixels, so widths in different units compare. Hosts set 1rem to 10px.
+const pixels = (length?: string) => parseFloat(String(length)) * (/rem\b/.test(String(length)) ? 10 : 1);
+
 /**
  * The value the browser would use for `property` on `element`: the declaration with the highest
  * selector specificity among the rules that match it, the later rule winning a tie. Rules inside
  * media queries count as matching, which is the worst case for a rule meant to outrank them.
  */
-// Lengths in px or rem as pixels, so widths in different units compare.
-const pixels = (length?: string) => parseFloat(String(length)) * (/rem\b/.test(String(length)) ? 16 : 1);
 const effectiveValue = (element: Element, property: string) => {
   const matching: { value: string; specificity: number }[] = [];
   const visit = (rules: CSSRuleList) => Array.from(rules).forEach(rule => {
