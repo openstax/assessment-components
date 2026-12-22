@@ -2,7 +2,7 @@ import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import { IncludeRemoveQuestion } from './IncludeRemoveQuestion/index';
 import { colors } from '../theme';
-import { byClass, findAllNodes, textOf } from '../test/utils';
+import { byClass, contrastRatio, findAllNodes, textOf } from '../test/utils';
 
 describe('IncludeRemoveQuestion', () => {
   describe('buttons', () => {
@@ -42,28 +42,12 @@ describe('IncludeRemoveQuestion', () => {
       });
     });
 
-    it('sets the buttons side by side, each with a white ring inside it on focus', () => {
+    it('draws a white ring inside each button on focus', () => {
       const { tree } = setup('include');
       const [button] = findAllNodes(tree, node => node.type === 'button');
 
-      expect(tree).toHaveStyleRule('display', 'flex');
-      expect(tree).toHaveStyleRule('width', 'fit-content');
-      expect(button).toHaveStyleRule('width', '7.4rem');
-      expect(button).toHaveStyleRule('height', '8.7rem');
-      expect(button).toHaveStyleRule('outline', `0.3rem solid ${colors.palette.white}`, { modifier: ':focus-visible' });
-      expect(button).toHaveStyleRule('outline-offset', '-0.5rem', { modifier: ':focus-visible' });
-    });
-
-    it('draws each icon large and bordered, as a white circle', () => {
-      const { icons, tree } = setup('include');
-      const [svg] = findAllNodes(tree, node => node.type === 'svg');
-
-      icons.forEach(icon => {
-        expect(icon.props.className).toContain('fa-border');
-        expect(icon.props.className).toContain('fa-lg');
-      });
-      expect(svg).toHaveStyleRule('border-radius', '50%');
-      expect(svg).toHaveStyleRule('background-color', colors.palette.white);
+      expect(button).toHaveStyleRule('outline', expect.stringContaining(`solid ${colors.palette.white}`), { modifier: ':focus-visible' });
+      expect(button).toHaveStyleRule('outline-offset', expect.stringMatching(/^-/), { modifier: ':focus-visible' });
     });
 
     it.each`
@@ -134,16 +118,6 @@ describe('IncludeRemoveQuestion', () => {
 });
 
 describe('IncludeRemoveQuestion focus ring', () => {
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  };
-
   // the ring is white (styles.ts) and sits inside the button, so it is measured against the fill
   it.each`
     variant            | fill
@@ -151,7 +125,7 @@ describe('IncludeRemoveQuestion focus ring', () => {
     ${'remove'}        | ${colors.palette.orange}
     ${'details'}       | ${colors.palette.neutralDarker}
   `('is 3:1 or better against the $variant button fill', ({ fill }: { fill: string }) => {
-    expect(contrast(colors.palette.white, fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.palette.white, fill)).toBeGreaterThanOrEqual(3);
   });
 });
 

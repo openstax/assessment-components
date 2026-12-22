@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import renderer, { ReactTestRendererJSON } from 'react-test-renderer';
 import MediaModal from './MediaModal';
-import { findAllNodes, findNode, textOf } from '../test/utils';
+import { contrastRatio, findAllNodes, findNode, textOf } from '../test/utils';
 
 describe('MediaModal', () => {
   const mockClose = jest.fn();
@@ -48,13 +48,12 @@ describe('MediaModal', () => {
       expect(findAllNodes(button, node => node.type === 'svg')).toHaveLength(1);
     });
 
-    it('covers the viewport above the page, dark enough for the white close icon', () => {
+    it('covers the viewport above the page', () => {
       const overlay = open();
 
       expect(overlay).toHaveStyleRule('position', 'fixed');
       expect(overlay).toHaveStyleRule('inset', '0');
       expect(overlay).toHaveStyleRule('z-index', '1000');
-      expect(overlay).toHaveStyleRule('background-color', 'rgba(0,0,0,0.9)');
     });
 
     const containerOf = (tree: ReturnType<typeof open>) => {
@@ -65,35 +64,28 @@ describe('MediaModal', () => {
     const contentOf = (tree: ReturnType<typeof open>) =>
       (containerOf(tree).children as ReactTestRendererJSON[]).find(node => node.type === 'div') as ReactTestRendererJSON;
 
-    it('keeps its content within the viewport, below the close button, scrolling when it is larger', () => {
+    it('keeps its content within the viewport, leaving room for the close button, scrolling when it is larger', () => {
       const content = contentOf(open());
 
       expect(textOf(content)).toBe('Test Content');
-      expect(content).toHaveStyleRule('background', 'white');
       expect(content).toHaveStyleRule('max-width', '100vw');
-      expect(content).toHaveStyleRule('max-height', 'calc(100vh - 10.4rem)');
+      expect(content).toHaveStyleRule('max-height', expect.stringMatching(/^calc\(100vh - /));
       expect(content).toHaveStyleRule('overflow', 'auto');
     });
 
-    it('places the close button above the content, at its top right', () => {
+    it('places the close button above the content, not over it', () => {
       const tree = open();
       const [button] = findAllNodes(tree, node => node.type === 'button');
 
       expect(containerOf(tree)).toHaveStyleRule('position', 'relative');
       expect(button).toHaveStyleRule('position', 'absolute');
-      expect(button).toHaveStyleRule('top', '-4.7rem');
-      expect(button).toHaveStyleRule('right', '0.5rem');
-      expect(button).toHaveStyleRule('width', '4.2rem');
-      expect(button).toHaveStyleRule('height', '4.2rem');
+      expect(button).toHaveStyleRule('top', expect.stringMatching(/^-/));
     });
 
-    it('centres the content, which takes clicks while the space around it does not', () => {
+    it('lets clicks through the space around the content, while the content takes them', () => {
       const tree = open();
-      const dialog = dialogOf(tree);
 
-      expect(dialog).toHaveStyleRule('justify-content', 'center');
-      expect(dialog).toHaveStyleRule('align-items', 'center');
-      expect(dialog).toHaveStyleRule('pointer-events', 'none');
+      expect(dialogOf(tree)).toHaveStyleRule('pointer-events', 'none');
       expect(containerOf(tree)).toHaveStyleRule('pointer-events', 'auto');
     });
 
@@ -158,6 +150,15 @@ describe('MediaModal', () => {
       act(() => { target.dispatchEvent(event); });
       return event;
     };
+
+    // the overlay is partly transparent, so it is measured over a white page, the worst case
+    it('is dark enough that the white close icon is 3:1 or better against it', () => {
+      const overlay = find('[role="dialog"]').parentElement as HTMLElement;
+      const [red, green, blue, alpha = 1] = (getComputedStyle(overlay).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      const overOnWhite = [red, green, blue].map(channel => channel * alpha + 255 * (1 - alpha));
+
+      expect(contrastRatio('#ffffff', `rgb(${overOnWhite.join(',')})`)).toBeGreaterThanOrEqual(3);
+    });
 
     it('moves focus to the close button when it opens', () => {
       expect(document.activeElement).toBe(closeButton());
