@@ -19,7 +19,7 @@ describe('ExerciseToolbar', () => {
     expect(renderer.create(<ExerciseToolbar />).toJSON()).toMatchInlineSnapshot(`null`);
   });
 
-  it('links to the topic in the textbook, in a new tab', () => {
+  it('links to the topic in the textbook, in a new tab, with its label text', () => {
     const [link, ...others] = linksOf(toolbarOf({ topic }));
 
     expect(others).toEqual([]);
@@ -28,7 +28,7 @@ describe('ExerciseToolbar', () => {
     expect(textOf(link)).toBe('View topic in textbook');
   });
 
-  it('links to the errata form, in a new tab', () => {
+  it('links to the errata form, in a new tab, with its label text', () => {
     const [link, ...others] = linksOf(toolbarOf({ errata }));
 
     expect(others).toEqual([]);
@@ -61,6 +61,7 @@ describe('ExerciseToolbar', () => {
       expect(toolbar).toHaveStyleRule('display', 'none', desktopMedia);
       expect(toolbar).toHaveStyleRule('display', 'none', tabletMedia);
       expect(toolbar).toHaveStyleRule('flex-direction', 'row', mobileMedia);
+      expect(toolbar).toHaveStyleRule('display', 'flex', mobileMedia);
     });
 
     it('shows on desktop when an icon asks for it', () => {
