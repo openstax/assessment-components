@@ -40,6 +40,13 @@ describe('TaskStepCard', () => {
     expect(classes(render({ className: 'mine' }))[0]).toEqual(expect.arrayContaining(['exercise-step', 'mine']));
   });
 
+  it("does not show the step's available points in its header", () => {
+    const tree = render({ step: { ...props.step, available_points: '2.0' } });
+
+    expect(tree.root.findAll(node => node.props.className === 'points')).toHaveLength(0);
+    expect(readText(headingOf(tree))).not.toContain('2.0');
+  });
+
   it('renders its children in the card body', () => {
     const tree = render({ children: 'Step content' });
 
