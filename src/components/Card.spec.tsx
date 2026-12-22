@@ -20,6 +20,8 @@ const specificityOf = (selector: string) =>
  * selector specificity among the rules that match it, the later rule winning a tie. Rules inside
  * media queries count as matching, which is the worst case for a rule meant to outrank them.
  */
+// Lengths in px or rem as pixels, so widths in different units compare.
+const pixels = (length?: string) => parseFloat(String(length)) * (/rem\b/.test(String(length)) ? 16 : 1);
 const effectiveValue = (element: Element, property: string) => {
   const matching: { value: string; specificity: number }[] = [];
   const visit = (rules: CSSRuleList) => Array.from(rules).forEach(rule => {
@@ -203,15 +205,14 @@ describe('StepCard', () => {
 
       it('gives a selected card its own surface and rule width, even when it is compact', () => {
         const compact = cardWith({ compactDisplay: true });
-        const [surface, ruleWidth, border] = ['--step-card-surface', '--step-card-rule-width', 'border-width'].map(property => effectiveValue(compact, property));
+        const [surface, ruleWidth, border] = ['--step-card-surface', '--step-card-rule-width', 'border'].map(property => effectiveValue(compact, property));
         act(() => { ReactDOM.unmountComponentAtNode(container); });
         const selected = cardWith({ compactDisplay: true, selected: true });
 
         expect(effectiveValue(selected, '--step-card-surface')).toBe(colors.card.header.background);
         expect(effectiveValue(selected, '--step-card-surface')).not.toBe(surface);
-        expect(effectiveValue(selected, '--step-card-rule-width')).not.toBe(ruleWidth);
-        expect(effectiveValue(selected, 'border-width')).toBeDefined();
-        expect(border).toBeUndefined();
+        expect(pixels(effectiveValue(selected, '--step-card-rule-width'))).toBeGreaterThan(pixels(ruleWidth));
+        expect(pixels(effectiveValue(selected, 'border-width'))).toBeGreaterThan(pixels(border));
       });
 
       it('narrows the gutters to the compact spacing over the breakpoints', () => {
