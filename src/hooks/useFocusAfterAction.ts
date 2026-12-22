@@ -20,7 +20,7 @@ const isAvailable = (button: HTMLButtonElement) =>
  * `controlsRef` goes on the footer's controls, which are made focusable by script, and named by
  * the caller for whether any can be used.
  */
-export const useFocusAfterSave = ({ apiIsPending, onAnswerSave, onCancel }: {
+export const useFocusAfterAction = ({ apiIsPending, onAnswerSave, onCancel }: {
   apiIsPending: boolean;
   onAnswerSave: () => void;
   onCancel?: React.MouseEventHandler<HTMLButtonElement>;

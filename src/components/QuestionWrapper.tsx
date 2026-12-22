@@ -2,7 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { focusTargetProps } from '../helpers/focusTarget';
 import { useAssessmentSection } from '../hooks/useAssessmentSection';
-import { useFocusAfterSave } from '../hooks/useFocusAfterSave';
+import { useFocusAfterAction } from '../hooks/useFocusAfterAction';
 import { colors } from '../theme';
 import { ID } from '../types';
 import Button from './Button';
@@ -163,7 +163,7 @@ export const QuestionWrapper = ({
     }
   }, [shouldContinue, is_completed, apiIsPending, onNextStep]);
 
-  const { controlsRef, save, cancel, onControlsBlur } = useFocusAfterSave({ apiIsPending, onAnswerSave, onCancel });
+  const { controlsRef, save, cancel, onControlsBlur } = useFocusAfterAction({ apiIsPending, onAnswerSave, onCancel });
 
   const attempts = (attemptsRemaining !== undefined && attemptsRemaining > 0) || hasUnlimitedAttempts
     ? <span className="attempts-left" role="status">
