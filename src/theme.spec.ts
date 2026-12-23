@@ -42,3 +42,26 @@ describe.each([
     expect(luminance(set.backgroundActive)).toBeLessThan(luminance(set.backgroundHover));
   });
 });
+
+// The partial-credit digit is 1.6rem bold, which is not large text, so it needs 4.5:1.
+describe('partial credit colour', () => {
+  it('keeps the digit at 4.5:1 or better on the yellow step', () => {
+    expect(contrast(colors.answer.partialCredit, colors.palette.yellow)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the white badge icon at 4.5:1 or better', () => {
+    expect(contrast(colors.palette.white, colors.answer.partialCredit)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// A focus ring needs 3:1 against the colours on both sides of it.
+describe('focus ring', () => {
+  it('reproduces the audit measurement of the browser ring on the status step', () => {
+    expect(contrast('#101010', colors.palette.neutralDarker)).toBeCloseTo(1.89, 2);
+  });
+
+  it('keeps 3:1 or better against its gap and a white page', () => {
+    expect(contrast(colors.focus.ring, colors.focus.gap)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.focus.ring, colors.palette.white)).toBeGreaterThanOrEqual(3);
+  });
+});
