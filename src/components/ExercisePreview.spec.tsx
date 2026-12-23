@@ -1,7 +1,8 @@
+import 'jest-styled-components';
 import { ExercisePreview, ExercisePreviewProps } from './ExercisePreview';
 import renderer from 'react-test-renderer';
 import { ExerciseData, QuestionState } from '../types';
-import { findAllNodes, textOf } from '../test/utils';
+import { byClass, findAllNodes, findNode, textOf } from '../test/utils';
 
 describe('ExercisePreview', () => {
   describe('using step data', () => {
@@ -55,25 +56,65 @@ describe('ExercisePreview', () => {
       };
     });
 
-    it.each`
-        selected | description                          | overlay                  | showFeedback | showCorrect
-        ${true}  | ${'with overlay and selected true'}  | ${<button>Over</button>} | ${undefined} | ${false}
-        ${true}  | ${'with overlay and correctness'}    | ${<button>Over</button>} | ${undefined} | ${true}
-        ${false} | ${'with overlay and selected false'} | ${<button>Over</button>} | ${false}     | ${false}
-        ${false} | ${'without overlay'}                 | ${undefined}             | ${true}      | ${true}
-    `('matches snapshot $description', (
-      { selected, overlay, showFeedback, showCorrect }:
-        { selected: boolean, overlay: JSX.Element, showFeedback: boolean, showCorrect: boolean }) => {
-      const tree = renderer.create(
-        <ExercisePreview
-          exercise={exercise}
-          selected={selected}
-          overlayChildren={overlay}
-          showAllFeedback={showFeedback}
-          showCorrectAnswer={showCorrect}
-        />
-      ).toJSON();
-      expect(tree).toMatchSnapshot();
+    const render = (overrides: Partial<ExercisePreviewProps> = {}) =>
+      renderer.create(<ExercisePreview exercise={exercise} {...overrides} />);
+
+    const json = (overrides: Partial<ExercisePreviewProps> = {}) => render(overrides).toJSON();
+    type Tree = ReturnType<typeof json>;
+
+    const card = (tree: Tree) => findNode(tree, byClass('preview-card'));
+    const marked = (tree: Tree) => ({
+      question: !!findNode(tree, byClass('has-correct-answer')),
+      answers: findAllNodes(tree, byClass('answers-answer')).map(byClass('answer-correct')),
+    });
+
+    it.each([true, false])('marks the card as selected only when it is: %s', (selected) => {
+      const node = card(json({ selected }));
+
+      expect(node).toBeDefined();
+      expect(byClass('is-selected')(node as renderer.ReactTestRendererJSON)).toBe(selected);
+    });
+
+    it('marks the correct answer unless told not to', () => {
+      expect(marked(json())).toEqual({ question: true, answers: [true, false] });
+      expect(marked(json({ showCorrectAnswer: false }))).toEqual({ question: false, answers: [false, false] });
+    });
+
+    it('shows each answer\'s feedback, tied to its radio, and the detailed solution when asked', () => {
+      const tree = json({ showAllFeedback: true });
+      const feedback = findNode(tree, byClass('question-feedback'));
+      const [first, second] = findAllNodes(tree, node => node.type === 'input');
+
+      expect(textOf(feedback ?? null)).toContain('Feedback');
+      expect(first.props['aria-details']).toBe(feedback?.props.id);
+      expect(second.props['aria-details']).toBeUndefined();
+      expect(findAllNodes(tree, byClass('detailed-solution'))).not.toHaveLength(0);
+    });
+
+    it('shows no feedback or solution unless asked', () => {
+      const tree = json();
+
+      expect(findNode(tree, byClass('question-feedback'))).toBeUndefined();
+      expect(findNode(tree, byClass('detailed-solution'))).toBeUndefined();
+    });
+
+    it('cannot be answered, and hides the footer the solution is repeated in', () => {
+      const tree = json({ showAllFeedback: true });
+
+      expect(findAllNodes(tree, node => node.type === 'input').map(input => input.props.disabled))
+        .toEqual([true, true]);
+      expect(findAllNodes(tree, node => node.type === 'button')).toHaveLength(0);
+      expect(card(tree)).toHaveStyleRule('display', 'none', { modifier: '.step-card-footer' });
+    });
+
+    it('shows the overlay it is given once the card is hovered', () => {
+      const tree = render({ overlayChildren: <button>Over</button> });
+
+      expect(textOf(tree.toJSON())).not.toContain('Over');
+      renderer.act(() => {
+        tree.root.find(node => node.type === 'div' && !!node.props.onMouseOver).props.onMouseOver();
+      });
+      expect(textOf(tree.toJSON())).toContain('Over');
     });
   });
 

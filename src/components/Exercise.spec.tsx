@@ -5,7 +5,7 @@ import ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
 import { QuestionState } from '../types';
 import { exercise as exerciseData, freeResponse } from '../test/fixtures';
-import { byClass, findAllNodes, findNode, inAssessmentSection, isJson, textOf } from '../test/utils';
+import { byClass, byTestId, findAllNodes, findNode, inAssessmentSection, isJson, textOf } from '../test/utils';
 
 describe('Exercise', () => {
   describe('with question state data', () => {
@@ -105,12 +105,25 @@ describe('Exercise', () => {
       jest.clearAllMocks();
     });
 
-    it('matches snapshot', () => {
-      const tree = renderer.create(
-        <Exercise {...props} />
-      );
-      expect(tree.toJSON()).toMatchSnapshot();
-      expect(tree.root.findByProps({ "data-test-id": "continue-btn" }).props['children']).toContain('Next');
+    const radios = (tree: renderer.ReactTestRendererJSON | renderer.ReactTestRendererJSON[] | null) =>
+      findAllNodes(tree, node => node.type === 'input');
+
+    it('draws the header, context, stimulus and question in that order, with Next below', () => {
+      const tree = renderer.create(<Exercise {...props} />).toJSON();
+      const parts = findAllNodes(tree, node => [
+        'step-card-header', 'exercise-context', 'exercise-stimulus', 'step-card-question', 'step-card-footer',
+      ].some(name => byClass(name)(node)));
+
+      expect(parts.map(textOf)).toEqual([
+        'Question 1|ID: 1234@5', 'Context', '<b>Stimulus HTML</b>', expect.stringContaining('True'), 'Next',
+      ]);
+      expect(findNode(tree, byTestId('student-exercise-question'))).toBeDefined();
+    });
+
+    it('checks the saved choice and disables both when the question cannot be answered', () => {
+      const inputs = radios(renderer.create(<Exercise {...props} />).toJSON());
+
+      expect(inputs.map(input => [input.props.checked, input.props.disabled])).toEqual([[true, true], [false, true]]);
     });
 
     it('advances after a free response submission whatever hasFeedback says', () => {
@@ -441,11 +454,13 @@ describe('Exercise', () => {
       expect(cardContainer(without)?.props.onMouseOver).toBeUndefined();
     });
 
-    it('matches snapshot with previewMode', () => {
-      const tree = renderer.create(
-        <Exercise {...props} show_all_feedback previewMode />
-      ).toJSON();
-      expect(tree).toMatchSnapshot();
+    it('draws a preview with the saved choice, outside any radio group, and with no footer', () => {
+      const tree = renderer.create(<Exercise {...props} previewMode />).toJSON();
+      const inputs = findAllNodes(tree, node => node.type === 'input');
+
+      expect(inputs.map(input => [input.props.checked, input.props.disabled])).toEqual([[true, true], [false, true]]);
+      expect(findNode(tree, node => node.props.role === 'radiogroup')).toBeUndefined();
+      expect(findNode(tree, byClass('step-card-footer'))).toBeUndefined();
     });
   });
 });
