@@ -90,6 +90,7 @@
     "lodash": "^4.17.21",
     "react-content-loader": "^6.2.0",
     "scroll-to-element": "^2.0.3",
+    "tabbable": "^6.5.3",
     "weak-map": "^1.0.8"
   }
 }

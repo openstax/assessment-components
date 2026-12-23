@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import styled from 'styled-components';
+import { tabbable } from 'tabbable';
 
 const buttonHeight = 4.2; // rem
 const buttonMargin = 0.5; // rem
@@ -83,20 +84,15 @@ const MediaModal: React.FC<MediaModalProps> = ({ isOpen, onClose, children }) =>
   useEffect(() => {
     if (!isOpen || !modalRef.current) return;
 
-    const focusableSelectors = [
-      'button:not([disabled])',
-      '[tabindex]:not([tabindex="-1"])',
-    ].join(', ');
-
-    const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(focusableSelectors);
-    const firstEl = focusableElements[0];
-    const lastEl = focusableElements[focusableElements.length - 1];
-
-    firstEl?.focus();
+    tabbable(modalRef.current)[0]?.focus();
 
     const trapFocus = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab' || !modalRef.current) return;
 
+      // Recomputed on every Tab so controls added or removed after opening are included.
+      const tabbableElements = tabbable(modalRef.current);
+      const firstEl = tabbableElements[0];
+      const lastEl = tabbableElements[tabbableElements.length - 1];
       const activeEl = document.activeElement;
       const isShift = e.shiftKey;
 
