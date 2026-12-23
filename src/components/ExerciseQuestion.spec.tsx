@@ -1,5 +1,7 @@
 import { ExerciseQuestion, ExerciseQuestionProps, SaveButton, NextButton } from './ExerciseQuestion';
 import renderer from 'react-test-renderer';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { byClass, findNode, textOf, textOfTestId } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
@@ -227,5 +229,42 @@ describe('ExerciseQuestion', () => {
     });
 
     expect(mockFn).toHaveBeenCalledWith(0);
+  });
+
+  describe("the footer's solution region", () => {
+    let container: HTMLDivElement;
+    const draw = (overrides: Partial<ExerciseQuestionProps> = {}) =>
+      act(() => { ReactDOM.render(<ExerciseQuestion {...props} {...overrides} />, container); });
+    const region = () => container.querySelector('.step-card-footer .points > div[role=status]') as HTMLElement;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      ReactDOM.unmountComponentAtNode(container);
+      container.remove();
+    });
+
+    // a live region is announced only if it was in the page, empty, before its content arrived
+    it('is there before the solution, and takes it when it arrives', () => {
+      draw();
+      const before = region();
+      expect(before).not.toBeNull();
+      expect(before.textContent).toBe('');
+
+      draw({ detailedSolution: 'Because.' });
+      expect(region()).toBe(before);
+      expect(before.textContent).toContain('Because.');
+    });
+
+    it('is in a preview only once there is a solution for it', () => {
+      draw({ previewMode: true });
+      expect(container.querySelector('.step-card-footer')).toBeNull();
+
+      draw({ previewMode: true, detailedSolution: 'Because.' });
+      expect(region().textContent).toContain('Because.');
+    });
   });
 });

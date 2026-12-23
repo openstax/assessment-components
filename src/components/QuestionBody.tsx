@@ -113,8 +113,9 @@ const ReviewAnswerText = styled.div<{ expanded: boolean; isOverflowing: boolean 
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 
-  /* ends flush when nothing follows it: the frame adds the space below */
-  &:last-child {
+  /* ends flush when nothing follows it but an empty feedback region: the frame adds the space below */
+  &:last-child,
+  &:has(+ [role='status']:last-child:empty) {
     margin-bottom: 0;
   }
 

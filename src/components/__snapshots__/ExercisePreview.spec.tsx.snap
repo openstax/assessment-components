@@ -3360,6 +3360,10 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
   height: 2.3rem;
 }
 
+.c14:empty {
+  position: absolute;
+}
+
 .c14 .detailed-solution .header {
   display: inline;
   margin: 0 0.5rem 0 0;
@@ -3437,6 +3441,10 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
 .c13 .points .attempts-left {
   color: #B03808;
   font-weight: bold;
+}
+
+.c13 .points:has(> :only-child:empty) {
+  position: absolute;
 }
 
 .c13 .controls {
@@ -3843,6 +3851,8 @@ exports[`ExercisePreview using step data matches snapshot without overlay 1`] = 
                       className="points"
                     >
                       <div
+                        aria-atomic="true"
+                        aria-live="polite"
                         className="c14"
                         role="status"
                       >

@@ -212,6 +212,15 @@ describe('QuestionWrapper', () => {
     });
   });
 
+  describe('the footer\'s feedback region while it is empty', () => {
+    it('is taken out of the layout, so it leaves no gap beside the controls', () => {
+      const json = renderer.create(<QuestionWrapper {...props} />).toJSON();
+      const footerJson = findNode(json, byClass('step-card-footer'));
+
+      expect(footerJson).toHaveStyleRule('position', 'absolute', { modifier: '.points:has(> :only-child:empty)' });
+    });
+  });
+
   describe('footer button colours', () => {
     const buttonJson = (label: string) => {
       const tree = renderer.create(<QuestionWrapper {...props} is_completed={true} dirty={true} />);

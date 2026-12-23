@@ -204,6 +204,34 @@ describe('Exercise', () => {
       expect(tree.root.findAllByProps({ className: 'detailed-solution' })).toHaveLength(0);
     });
 
+    describe("the footer's solution region", () => {
+      let container: HTMLDivElement;
+      const draw = () => act(() => { ReactDOM.render(<Exercise {...props} />, container); });
+      const region = () => container.querySelector('.step-card-footer .points > div[role=status]') as HTMLElement;
+
+      beforeEach(() => {
+        container = document.createElement('div');
+        document.body.appendChild(container);
+      });
+
+      afterEach(() => {
+        ReactDOM.unmountComponentAtNode(container);
+        container.remove();
+      });
+
+      it('is there before the solution, and takes it when it arrives', () => {
+        draw();
+        const before = region();
+        expect(before).not.toBeNull();
+        expect(before.textContent).toBe('');
+
+        props.questionStates['1'].solution = { content_html: 'Detailed solution', solution_type: 'detailed' };
+        draw();
+        expect(region()).toBe(before);
+        expect(before.textContent).toContain('Detailed solution');
+      });
+    });
+
     it('shows a detailed solution without controls in preview mode', () => {
       props.questionStates['1'] = {
         ...props.questionStates['1'],
@@ -483,6 +511,49 @@ describe('Exercise focus, once an updated free response is saved', () => {
   afterEach(() => {
     ReactDOM.unmountComponentAtNode(container);
     container.remove();
+  });
+
+  // a live region is announced only if it was in the page, empty, before its content arrived
+  describe("the footer's feedback region", () => {
+    const region = () => container.querySelector('.step-card-footer .points > div[role=status]') as HTMLElement;
+
+    it('is there before a free response is graded, and takes the grade when it arrives', () => {
+      draw({});
+      const before = region();
+      expect(before).not.toBeNull();
+      expect(before.textContent).toBe('');
+
+      draw({ canAnswer: false, score: { raw: 1, max: 2 }, feedback_html: 'Close.' });
+      expect(region()).toBe(before);
+      expect(before.textContent).toContain('Score: 1/2');
+      expect(before.textContent).toContain('Close.');
+    });
+
+    it('stays empty while a free response is editable, even with a score on record', () => {
+      draw({ score: { raw: 1, max: 2 }, feedback_html: 'Close.' });
+
+      expect(region().textContent).toBe('');
+    });
+
+    it('adds no footer to a preview with no feedback', () => {
+      const drawPreview = (state: Partial<QuestionState>) => act(() => {
+        ReactDOM.render(<Exercise
+          exercise={exercise}
+          questionNumber={1}
+          numberOfQuestions={1}
+          questionStates={{ 1: { ...saved, canAnswer: false, ...state } }}
+          hasMultipleAttempts={false}
+          hasUnlimitedAttempts={false}
+          onAnswerChange={() => undefined}
+          onAnswerSave={() => undefined}
+          onNextStep={() => undefined}
+          previewMode
+        />, container);
+      });
+
+      drawPreview({});
+      expect(container.querySelector('.step-card-footer')).toBeNull();
+    });
   });
 
   it('moves on to Next, though the body reports nothing left to save a render after the save lands', () => {

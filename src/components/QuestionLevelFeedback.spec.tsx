@@ -1,17 +1,22 @@
 import 'jest-styled-components';
 import renderer from 'react-test-renderer';
+import ReactDOM from 'react-dom';
+import { act } from 'react-dom/test-utils';
 import { Content } from './Content';
 import { QuestionLevelFeedback } from './QuestionLevelFeedback';
 import { colors } from '../theme';
-import { findNode } from '../test/utils';
+import { findNode, textOf } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
 }));
 
 describe('QuestionLevelFeedback', () => {
-  it('renders nothing when it has nothing to say', () => {
-    expect(renderer.create(<QuestionLevelFeedback />).toJSON()).toBeNull();
+  it('renders an empty live region when it has nothing to say', () => {
+    const tree = renderer.create(<QuestionLevelFeedback />).toJSON() as renderer.ReactTestRendererJSON;
+
+    expect(tree.props.role).toBe('status');
+    expect(tree.children).toBeNull();
   });
 
   it('carries its own live region', () => {
@@ -19,7 +24,51 @@ describe('QuestionLevelFeedback', () => {
     expect(tree.root.findByProps({ role: 'status' })).toBeTruthy();
   });
 
-  it('matches snapshot with everything it can render', () => {
+  it('takes no space while it is empty, whatever a host\'s rules would give a sibling', () => {
+    const tree = renderer.create(<QuestionLevelFeedback />).toJSON();
+
+    expect(tree).toHaveStyleRule('position', 'absolute', { modifier: ':empty' });
+  });
+
+  describe('as feedback arrives', () => {
+    let container: HTMLDivElement;
+    const draw = (props: React.ComponentProps<typeof QuestionLevelFeedback>) =>
+      act(() => { ReactDOM.render(<QuestionLevelFeedback {...props} />, container); });
+    const region = () => container.querySelector('[role=status]') as HTMLElement;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      ReactDOM.unmountComponentAtNode(container);
+      container.remove();
+    });
+
+    // a live region is announced only if it was in the page, empty, before its content arrived
+    it('keeps the same, already mounted, region when its feedback arrives', () => {
+      draw({});
+      const before = region();
+      expect(before).not.toBeNull();
+      expect(before.textContent).toBe('');
+
+      draw({ score: { raw: 1, max: 2 }, gradingComments: 'Close.', detailedSolution: 'Because.' });
+      expect(region()).toBe(before);
+      expect(before.textContent).toContain('Score: 1/2');
+      expect(before.textContent).toContain('Close.');
+      expect(before.textContent).toContain('Because.');
+    });
+
+    it('announces everything that arrives together, as one message', () => {
+      draw({});
+
+      expect(region().getAttribute('aria-live')).toBe('polite');
+      expect(region().getAttribute('aria-atomic')).toBe('true');
+    });
+  });
+
+  it('shows the score, then the grader\'s comment, then the detailed solution', () => {
     const tree = renderer.create(
       <QuestionLevelFeedback
         score={{ raw: 9, max: 10 }}
@@ -27,7 +76,16 @@ describe('QuestionLevelFeedback', () => {
         detailedSolution='Because eleven has no divisors but itself and one.'
       />
     ).toJSON();
-    expect(tree).toMatchSnapshot();
+    const text = textOf(tree);
+    const positions = [
+      'Score: 9/10',
+      'Feedback: Good work overall.',
+      'Detailed solution:',
+      'Because eleven has no divisors but itself and one.',
+    ].map(part => text.indexOf(part));
+
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
   it('renders the grading comment as plain text, not through Content', () => {
@@ -37,9 +95,30 @@ describe('QuestionLevelFeedback', () => {
       .toContain('<b>2 < 3</b>');
   });
 
+  it('shows the score in bold, in the surrounding type size', () => {
+    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9, max: 10 }} />).toJSON();
+    const score = findNode(tree, node => !!node.children?.includes('Score: ')) as renderer.ReactTestRendererJSON;
+
+    expect(score).toHaveStyleRule('font-weight', 'bold');
+    expect(score).toHaveStyleRule('font-size', 'inherit');
+    expect(score).toHaveStyleRule('color', colors.palette.neutralDarker);
+  });
+
+  it("keeps the line breaks in a grader's comment, after a bold label", () => {
+    const tree = renderer.create(<QuestionLevelFeedback gradingComments={'Good start.\n\nNow cite a source.'} />).toJSON();
+    const comment = findNode(tree, node => !!node.children?.includes('Good start.\n\nNow cite a source.')) as renderer.ReactTestRendererJSON;
+    const modifier = { modifier: '.feedback-label' };
+
+    expect(comment).toHaveStyleRule('white-space', 'pre-wrap');
+    expect(comment).toHaveStyleRule('font-size', 'inherit');
+    expect(comment).toHaveStyleRule('color', colors.palette.neutralDarker);
+    expect(comment).toHaveStyleRule('font-weight', 'bold', modifier);
+    expect(comment).toHaveStyleRule('color', colors.palette.neutralDarker, modifier);
+  });
+
   it('renders no score until both halves of it are known', () => {
-    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9 }} />).toJSON();
-    expect(tree).toBeNull();
+    const tree = renderer.create(<QuestionLevelFeedback score={{ raw: 9 }} />).toJSON() as renderer.ReactTestRendererJSON;
+    expect(tree.children).toBeNull();
   });
 
   describe('the detailed solution', () => {

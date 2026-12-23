@@ -3,6 +3,7 @@ import renderer from 'react-test-renderer';
 import ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import { QuestionBody } from './QuestionBody';
+import { QuestionLevelFeedback } from './QuestionLevelFeedback';
 import { ExerciseQuestionData } from '../types';
 import { colors } from '../theme';
 import { findAllNodes, findNode, textOf } from '../test/utils';
@@ -31,6 +32,26 @@ const multipleChoice: ExerciseQuestionData = {
 };
 
 describe('QuestionBody', () => {
+  describe('a free response under review, followed by a feedback region that is still empty', () => {
+    const answerText = () => {
+      const tree = renderer.create(
+        <QuestionBody
+          question={freeResponse}
+          state={{ is_completed: true, canAnswer: false, free_response: 'A short answer.' }}
+          previewMode
+          onAnswerChange={() => undefined}
+          feedback={<QuestionLevelFeedback />}
+        />
+      ).toJSON();
+      return findNode(tree, node => node.props?.id === 'free-response-answer-1') as renderer.ReactTestRendererJSON;
+    };
+
+    it('still ends flush, since the region adds nothing to the page', () => {
+      expect(answerText()).toHaveStyleRule('margin-bottom', '0', { modifier: ':last-child' });
+      expect(answerText()).toHaveStyleRule('margin-bottom', '0', { modifier: ":has(+ [role='status']:last-child:empty)" });
+    });
+  });
+
   it('disables the free response input when the question cannot be answered', () => {
     const tree = renderer.create(
       <QuestionBody

@@ -56,6 +56,12 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
         }
     }
 
+    /* Only the feedback's live region, still empty: it stays in the page for a screen reader, but
+       out of the flex layout, so it adds no gap beside the controls. */
+    .points:has(> :only-child:empty) {
+        position: absolute;
+    }
+
     .controls {
         display: flex;
         /* when the buttons do not fit on one line, they wrap rather than running past the card */
