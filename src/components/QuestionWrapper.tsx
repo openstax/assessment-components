@@ -2,7 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { focusTargetProps } from '../helpers/focusTarget';
 import { useAssessmentSection } from '../hooks/useAssessmentSection';
-import { useFocusAfterSave } from '../hooks/useFocusAfterSave';
+import { useFocusAfterAction } from '../hooks/useFocusAfterAction';
 import { colors } from '../theme';
 import { ID } from '../types';
 import Button from './Button';
@@ -43,18 +43,17 @@ NextButton.displayName = 'OSNextButton';
 const StyledCancelButton = styled(Button)`
   background-color: ${colors.button.secondary.background};
 
-  &:hover:not(:disabled) {
-    background-color: ${colors.button.secondary.backgroundHover};
-  }
-
-  &:active:not(:disabled) {
-    background-color: ${colors.button.secondary.backgroundActive};
+  &:not([disabled]):not([aria-disabled="true"]) {
+    &:hover {
+      background-color: ${colors.button.secondary.backgroundHover};
+    }
+    &:active {
+      background-color: ${colors.button.secondary.backgroundActive};
+    }
   }
 `;
 
-const CancelButton = (props: {
-  disabled: boolean
-} & React.ComponentPropsWithoutRef<'button'>) => (
+const CancelButton = (props: React.ComponentPropsWithoutRef<'button'>) => (
   <StyledCancelButton {...props}>
     Cancel
   </StyledCancelButton>
@@ -164,7 +163,7 @@ export const QuestionWrapper = ({
     }
   }, [shouldContinue, is_completed, apiIsPending, onNextStep]);
 
-  const { controlsRef, save, onControlsBlur } = useFocusAfterSave({ apiIsPending, onAnswerSave });
+  const { controlsRef, save, cancel, onControlsBlur } = useFocusAfterAction({ apiIsPending, onAnswerSave, onCancel });
 
   const attempts = (attemptsRemaining !== undefined && attemptsRemaining > 0) || hasUnlimitedAttempts
     ? <span className="attempts-left" role="status">
@@ -205,10 +204,10 @@ export const QuestionWrapper = ({
       return {
         anyAvailable: !cancelUnavailable || !updateUnavailable || !nextUnavailable,
         buttons: <>
-          <CancelButton disabled={cancelUnavailable} onClick={onCancel} />
+          {/* unavailable rather than disabled, as Submit is, so they keep the focus of whoever pressed them */}
+          <CancelButton aria-disabled={cancelUnavailable} onClick={cancel} />
           <Button
             data-test-id="update-answer-btn"
-            // unavailable rather than disabled, as Submit is, so it stays where a learner can find it
             aria-disabled={updateUnavailable}
             isWaiting={apiIsPending}
             waitingText="Saving…"
