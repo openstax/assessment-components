@@ -16,11 +16,21 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
 
     > * {
         flex-grow: 1;
+        min-width: 0;
     }
 
+    /* sizes are in rem so buttons grow with enlarged text */
     button {
-        width: 160px;
-        height: 48px;
+        width: 16rem;
+        max-width: 100%;
+        height: auto;
+        min-height: 4.8rem;
+        /* keeps a lone button from stretching to the height of its row */
+        align-self: flex-start;
+        /* keeps a wrapped label off the top and bottom edges */
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        overflow-wrap: anywhere;
     }
 
     .step-card-footer-inner {
@@ -55,6 +65,7 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
         /* the left region renders nothing when there is nothing to say, so the controls
            hold the right-hand edge themselves rather than relying on a spacer */
         margin-left: auto;
+        max-width: 100%;
 
         /* focused after a save when none of its controls can be used; drawn inside, as the card clips around it */
         &:focus-visible {
@@ -65,7 +76,7 @@ export const StepCardFooter = styled.div<CompactDisplayProps>`
         button + button {
             flex-shrink: 1;
             min-width: 0;
-            width: 100px;
+            width: 10rem;
         }
     }
 

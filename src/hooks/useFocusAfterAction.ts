@@ -5,11 +5,12 @@ const isAvailable = (button: HTMLButtonElement) =>
   !button.disabled && button.getAttribute('aria-disabled') !== 'true';
 
 /**
- * Moves focus on from a save the learner pressed, once it lands, so it is never left on nothing.
- * A save keeps focus while it is pending; when it lands, the control they pressed may be gone, as
- * Submit replaced by Next, or no longer usable, as Update with nothing left to save. Focus then
- * moves to the footer's last control that can be used, its main action, or to the footer itself
- * when none can, which says so. Nothing here knows which controls the footer has.
+ * Moves focus on from a save or cancel the learner pressed, once it lands, so it is never left on
+ * nothing. A save keeps focus while it is pending; when it lands, the control they pressed may be
+ * gone, as Submit replaced by Next, or no longer usable, as Update with nothing left to save, or
+ * Cancel with nothing left to discard. Focus then moves to the footer's last control that can be
+ * used, its main action, or to the footer itself when none can, which says so. Nothing here knows
+ * which controls the footer has.
  *
  * The footer can take more than one render to settle after a save, as the body reports that
  * nothing is left to save, so focus follows it until it is on the footer's last control. Focus is
@@ -19,9 +20,10 @@ const isAvailable = (button: HTMLButtonElement) =>
  * `controlsRef` goes on the footer's controls, which are made focusable by script, and named by
  * the caller for whether any can be used.
  */
-export const useFocusAfterSave = ({ apiIsPending, onAnswerSave }: {
+export const useFocusAfterAction = ({ apiIsPending, onAnswerSave, onCancel }: {
   apiIsPending: boolean;
   onAnswerSave: () => void;
+  onCancel?: React.MouseEventHandler<HTMLButtonElement>;
 }) => {
   const owesFocus = React.useRef(false);
   const controlsRef = React.useRef<HTMLDivElement>(null);
@@ -29,6 +31,11 @@ export const useFocusAfterSave = ({ apiIsPending, onAnswerSave }: {
   const save = () => {
     owesFocus.current = true;
     onAnswerSave();
+  };
+
+  const cancel = (event: React.MouseEvent<HTMLButtonElement>) => {
+    owesFocus.current = true;
+    onCancel?.(event);
   };
 
   /*
@@ -74,5 +81,5 @@ export const useFocusAfterSave = ({ apiIsPending, onAnswerSave }: {
     }
   });
 
-  return { controlsRef, save, onControlsBlur };
+  return { controlsRef, save, cancel, onControlsBlur };
 };
