@@ -1,7 +1,8 @@
+import 'jest-styled-components';
 import { FreeResponseInput, FreeResponseProps } from './FreeResponseInput';
 import renderer from 'react-test-renderer';
 import { FreeResponseGrading } from './FreeResponseGrading';
-import { findAllNodes, textOf } from '../test/utils';
+import { byTestId, findAllNodes, findNode, isJson, textOf } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
@@ -52,44 +53,12 @@ describe('Free Response Input', () => {
     buttons(tree).find(b => b.props['data-test-id'] === testId);
   const text = (tree: renderer.ReactTestRenderer) => textOf(tree.toJSON());
 
-  it('matches snapshot - initial state', () => {
-    const tree = renderer.create(
-      <FreeResponseInput {...baseProps} />
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
-  });
-  it('matches snapshot - preview mode unanswered', () => {
-    const tree = renderer.create(
-      <FreeResponseInput
-        {...baseProps}
-        previewMode={true}
-        score={{ max: 10 }}
-      />
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
-  });
-
   it('frames a preview in a body section, with no footer', () => {
     const tree = renderer.create(
       <FreeResponseInput {...baseProps} previewMode={true} hasUnlimitedAttempts={true} />
     );
     expect(tree.root.findAllByProps({ className: 'step-card-question' })).not.toHaveLength(0);
     expect(tree.root.findAllByProps({ className: 'step-card-footer' })).toHaveLength(0);
-  });
-
-  it('matches snapshot - preview mode with answer', () => {
-    const tree = renderer.create(
-      <FreeResponseInput
-        {...baseProps}
-        is_completed={true}
-        canAnswer={false}
-        previewMode={true}
-        free_response="Photosynthesis converts sunlight into chemical energy."
-        score={{ raw: 9, max: 10 }}
-        feedback_html="Excellent work!"
-      />
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
   });
 
   describe('before a response is submitted', () => {
@@ -99,6 +68,17 @@ describe('Free Response Input', () => {
       expect(text(tree)).toContain('Explain the process of photosynthesis.');
       expect(textarea(tree).props.value).toBe('');
       expect(textarea(tree).props.disabled).toBe(false);
+    });
+
+    it('reads down from the editing notice to the question, the response box and the count', () => {
+      const body = findNode(render().toJSON(), byTestId('student-free-response'));
+      const [notice, stem, box, count] = (body?.children || []).filter(isJson);
+
+      expect(textOf(notice)).toContain('You can come back and edit your response');
+      expect(textOf(stem)).toBe('Explain the process of photosynthesis.');
+      expect(box.type).toBe('textarea');
+      expect(box.props.placeholder).toBe('Enter your response...');
+      expect(textOf(count)).toContain('Remaining characters');
     });
 
     it('shows the response typed so far', () => {
@@ -253,7 +233,38 @@ describe('Free Response Input', () => {
 
       expect(buttons(tree)).toHaveLength(0);
       expect(textarea(tree)).toBeUndefined();
+      expect(text(tree)).toContain('Explain the process of photosynthesis.');
       expect(text(tree)).toContain('Unanswered');
+      expect(text(tree)).not.toContain('You can come back and edit');
+      expect(text(tree)).not.toContain('Remaining characters');
+    });
+
+    const answered = {
+      is_completed: true,
+      canAnswer: false,
+      previewMode: true,
+      free_response: 'Photosynthesis converts sunlight into chemical energy.',
+      score: { raw: 9, max: 10 },
+      feedback_html: 'Excellent work!',
+    };
+
+    it('shows a submitted answer with its score and feedback, without the learner\'s label', () => {
+      const tree = render(answered);
+      const result = findNode(tree.toJSON(), node => node.props.role === 'status') ?? null;
+
+      expect(text(tree)).toContain(answered.free_response);
+      expect(text(tree)).not.toContain('Your answer');
+      expect(findNode(tree.toJSON(), node => node.props.role === 'group')).toBeUndefined();
+      expect(textOf(result)).toContain('Score: 9/10');
+      expect(textOf(result)).toContain('Excellent work!');
+      expect(buttons(tree)).toHaveLength(0);
+    });
+
+    it('keeps the answer\'s line breaks and wraps a long word rather than clipping it', () => {
+      const answer = findNode(render(answered).toJSON(), node => node.props.id === 'free-response-answer-1');
+
+      expect(answer).toHaveStyleRule('white-space', 'pre-wrap');
+      expect(answer).toHaveStyleRule('overflow-wrap', 'anywhere');
     });
 
     it('shows the grading form instead of the feedback block when grading is possible', () => {

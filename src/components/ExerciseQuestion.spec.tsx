@@ -1,6 +1,6 @@
 import { ExerciseQuestion, ExerciseQuestionProps, SaveButton, NextButton } from './ExerciseQuestion';
 import renderer from 'react-test-renderer';
-import { byClass, findNode, textOf, textOfTestId } from '../test/utils';
+import { byClass, byTestId, findAllNodes, findNode, isJson, textOf, textOfTestId } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
@@ -54,21 +54,43 @@ describe('ExerciseQuestion', () => {
     }
   });
 
-  // One deliberate whole-tree snapshot as a broad regression net. Everything below asserts the
-  // specific thing its name promises, so the test says what broke and does not churn when an
-  // unrelated component somewhere in the tree changes its markup.
-  it('matches snapshot', () => {
-    const tree = renderer.create(
-      <ExerciseQuestion {...props} />
-    ).toJSON();
-    expect(tree).toMatchSnapshot();
-  });
-
   const render = (overrides: Partial<ExerciseQuestionProps> = {}) =>
     renderer.create(<ExerciseQuestion {...props} {...overrides} />).toJSON();
 
   const attemptsText = (tree: ReturnType<typeof render>) =>
     textOf(findNode(tree, byClass('attempts-left')) || null);
+
+  it('puts the question in a body section, above the footer', () => {
+    const tree = findNode(render(), byTestId('student-exercise-question'));
+    const [body, footer] = (tree?.children || []).filter(isJson);
+
+    expect(byClass('step-card-question')(body)).toBe(true);
+    expect(byClass('step-card-footer')(footer)).toBe(true);
+  });
+
+  it('numbers the question and shows its stem above a named group of choices', () => {
+    const question = findNode(render({ questionNumber: 3 }), byTestId('question')) ?? null;
+
+    expect(question?.props['data-question-number']).toBe(3);
+    expect(findNode(question, node => node.props.role === 'radiogroup')?.props['aria-label']).toBe('Answer choices');
+    expect(textOf(question)).toMatch(/^Is this a question\?.*True.*False/);
+  });
+
+  const radios = (tree: ReturnType<typeof render>) => findAllNodes(tree, node => node.type === 'input');
+
+  it('enables the choices only when choicesEnabled is set, whatever canAnswer says', () => {
+    expect(radios(render({ canAnswer: true })).map(radio => radio.props.disabled)).toEqual([true, true]);
+    expect(radios(render({ choicesEnabled: true })).map(radio => radio.props.disabled)).toEqual([false, false]);
+  });
+
+  it('checks the chosen answer and reports a new choice to the host', () => {
+    const onAnswerChange = jest.fn();
+    const [first, second] = radios(render({ choicesEnabled: true, answer_id: '1', onAnswerChange }));
+
+    expect([first.props.checked, second.props.checked]).toEqual([true, false]);
+    renderer.act(() => { second.props.onChange(); });
+    expect(onAnswerChange).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), expect.anything());
+  });
 
   it('renders all attempts remaining', () => {
     expect(attemptsText(render({
