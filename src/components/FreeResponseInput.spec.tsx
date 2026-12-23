@@ -2,7 +2,7 @@ import 'jest-styled-components';
 import { FreeResponseInput, FreeResponseProps } from './FreeResponseInput';
 import renderer from 'react-test-renderer';
 import { FreeResponseGrading } from './FreeResponseGrading';
-import { byTestId, findAllNodes, findNode, isJson, textOf } from '../test/utils';
+import { byClass, byTestId, findAllNodes, findNode, isJson, textOf } from '../test/utils';
 
 jest.mock('../hooks/useTypesetMath', () => ({
   useTypesetMath: () => jest.fn(),
@@ -140,8 +140,10 @@ describe('Free Response Input', () => {
       expect(text(tree)).toContain(graded.free_response);
     });
 
-    it('shows the score and feedback in the footer', () => {
-      const footer = text(render(graded));
+    it('shows the score and feedback in the footer, below the body', () => {
+      const sections = (render(graded).toJSON() as renderer.ReactTestRendererJSON[]);
+      expect(sections.map(byClass('step-card-footer'))).toEqual([false, true]);
+      const footer = textOf(sections[1]);
 
       expect(footer).toContain('Score: 8/10');
       expect(footer).toContain('Good explanation!');

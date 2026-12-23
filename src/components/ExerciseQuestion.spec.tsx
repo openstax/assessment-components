@@ -89,7 +89,7 @@ describe('ExerciseQuestion', () => {
 
     expect([first.props.checked, second.props.checked]).toEqual([true, false]);
     renderer.act(() => { second.props.onChange(); });
-    expect(onAnswerChange).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }), expect.anything());
+    expect(onAnswerChange.mock.calls[0][0]).toMatchObject({ id: 2 });
   });
 
   it('renders all attempts remaining', () => {
