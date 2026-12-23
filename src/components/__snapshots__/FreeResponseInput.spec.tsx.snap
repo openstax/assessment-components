@@ -264,11 +264,20 @@ Array [
   -webkit-flex-grow: 1;
   -ms-flex-positive: 1;
   flex-grow: 1;
+  min-width: 0;
 }
 
 .c0 button {
-  width: 160px;
-  height: 48px;
+  width: 16rem;
+  max-width: 100%;
+  height: auto;
+  min-height: 4.8rem;
+  -webkit-align-self: flex-start;
+  -ms-flex-item-align: start;
+  align-self: flex-start;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  overflow-wrap: anywhere;
 }
 
 .c0 .step-card-footer-inner {
@@ -307,6 +316,7 @@ Array [
   justify-content: flex-end;
   gap: 0.8rem;
   margin-left: auto;
+  max-width: 100%;
 }
 
 .c0 .controls:focus-visible {
@@ -319,7 +329,7 @@ Array [
   -ms-flex-negative: 1;
   flex-shrink: 1;
   min-width: 0;
-  width: 100px;
+  width: 10rem;
 }
 
 @media (max-width:600px) {
