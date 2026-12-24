@@ -64,22 +64,20 @@ describe('MediaModal', () => {
     const contentOf = (tree: ReturnType<typeof open>) =>
       (containerOf(tree).children as ReactTestRendererJSON[]).find(node => node.type === 'div') as ReactTestRendererJSON;
 
-    it('keeps its content within the viewport, leaving room for the close button, scrolling when it is larger', () => {
+    it('keeps its content within the viewport, scrolling when it is larger', () => {
       const content = contentOf(open());
 
       expect(textOf(content)).toBe('Test Content');
       expect(content).toHaveStyleRule('max-width', '100vw');
-      expect(content).toHaveStyleRule('max-height', expect.stringMatching(/^calc\(100vh - /));
       expect(content).toHaveStyleRule('overflow', 'auto');
     });
 
-    it('places the close button above the content, not over it', () => {
+    it('positions the close button against the content', () => {
       const tree = open();
       const [button] = findAllNodes(tree, node => node.type === 'button');
 
       expect(containerOf(tree)).toHaveStyleRule('position', 'relative');
       expect(button).toHaveStyleRule('position', 'absolute');
-      expect(button).toHaveStyleRule('top', expect.stringMatching(/^-/));
     });
 
     it('lets clicks through the space around the content, while the content takes them', () => {
@@ -156,6 +154,17 @@ describe('MediaModal', () => {
       const overlay = find('[role="dialog"]').parentElement as HTMLElement;
 
       expect(contrastRatio('#ffffff', overWhite(getComputedStyle(overlay).backgroundColor))).toBeGreaterThanOrEqual(3);
+    });
+
+    it('leaves room in the viewport for the close button, wholly above the content', () => {
+      const button = getComputedStyle(closeButton());
+      const content = getComputedStyle(closeButton().nextElementSibling as Element);
+      const offset = -parseFloat(button.top);
+      const reserved = parseFloat(content.maxHeight.replace('calc(100vh - ', ''));
+
+      expect(offset).toBeGreaterThanOrEqual(parseFloat(button.height));
+      // the content is centred, so only half of the reserved height is above it
+      expect(reserved / 2).toBeGreaterThanOrEqual(offset);
     });
 
     it('moves focus to the close button when it opens', () => {
