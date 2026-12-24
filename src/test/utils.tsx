@@ -70,3 +70,29 @@ export const inAssessmentSection = (element: JSX.Element, numbers: Record<string
   }}>
     {element}
   </AssessmentSectionContext.Provider>;
+
+/** Red, green, blue (0 to 255) and alpha (0 to 1) of a `#rrggbb`, `rgb(…)` or `rgba(…)` colour. */
+const channelsOf = (colour: string) => {
+  const [red, green, blue, alpha = 1] = colour.startsWith('#')
+    ? [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
+    : (colour.match(/[\d.]+/g) || []).map(Number);
+  return [red, green, blue, alpha];
+};
+
+/** The opaque `rgb(…)` colour a partly transparent colour shows as over a white page. */
+export const overWhite = (colour: string) => {
+  const [red, green, blue, alpha] = channelsOf(colour);
+  return `rgb(${[red, green, blue].map(channel => channel * alpha + 255 * (1 - alpha)).join(',')})`;
+};
+
+const luminanceOf = (colour: string) => {
+  const [r, g, b] = channelsOf(colour).slice(0, 3).map(channel => channel / 255)
+    .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG contrast ratio of two opaque colours, `#rrggbb` or `rgb(…)`. */
+export const contrastRatio = (a: string, b: string) => {
+  const [hi, lo] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};

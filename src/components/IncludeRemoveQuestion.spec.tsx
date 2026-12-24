@@ -1,34 +1,80 @@
+import 'jest-styled-components';
 import renderer from 'react-test-renderer';
 import { IncludeRemoveQuestion } from './IncludeRemoveQuestion/index';
 import { colors } from '../theme';
-import { byClass, findAllNodes, textOf } from '../test/utils';
+import { byClass, contrastRatio, findAllNodes, textOf } from '../test/utils';
 
 describe('IncludeRemoveQuestion', () => {
-  it.each`
-    buttonVariant
-    ${'include'}
-    ${'remove'}
-  `('matches snapshot', ({ buttonVariant }: { buttonVariant: 'include' | 'remove' }) => {
-    const mockIncludeHandler = jest.fn();
-    const mockRemoveHandler = jest.fn();
-    const mockOnClickDetails = jest.fn();
-    const component = renderer.create(
-      <IncludeRemoveQuestion 
-        buttonVariant={buttonVariant} 
-        onIncludeHandler={mockIncludeHandler} 
-        onRemoveHandler={mockRemoveHandler}
-        onClickDetails={mockOnClickDetails}
-      />
-    );
-  
-    renderer.act(() => {
-        component.root.findAllByType('button')[0].props.onClick();
-        component.root.findAllByType('button')[1].props.onClick();
+  describe('buttons', () => {
+    const setup = (buttonVariant: 'include' | 'remove') => {
+      const handlers = { onIncludeHandler: jest.fn(), onRemoveHandler: jest.fn(), onClickDetails: jest.fn() };
+      const component = renderer.create(<IncludeRemoveQuestion buttonVariant={buttonVariant} {...handlers} />);
+      const [action, details] = component.root.findAllByType('button');
+      return { handlers, action, details, icons: component.root.findAllByType('svg'), tree: component.toJSON() };
+    };
+
+    it.each`
+      buttonVariant | icon       | colour
+      ${'include'}  | ${'plus'}  | ${colors.palette.mediumBlue}
+      ${'remove'}   | ${'minus'} | ${colors.palette.orange}
+    `('the $buttonVariant button shows a $icon icon on a $colour fill', ({ buttonVariant, icon, colour }) => {
+      const { icons, tree } = setup(buttonVariant);
+
+      const [button] = findAllNodes(tree, node => node.type === 'button');
+      const [svg] = findAllNodes(tree, node => node.type === 'svg');
+
+      expect(byClass(buttonVariant)(button)).toBe(true);
+      expect(button).toHaveStyleRule('background-color', colour, { modifier: `&.${buttonVariant}` });
+      expect(icons[0].props['data-icon']).toBe(icon);
+      expect(byClass(buttonVariant)(svg)).toBe(true);
+      expect(svg).toHaveStyleRule('color', colour, { modifier: `&.${buttonVariant}` });
     });
-    
-    expect(buttonVariant === 'include' ? mockIncludeHandler : mockRemoveHandler).toHaveBeenCalled();
-    expect(mockOnClickDetails).toHaveBeenCalled();
-    expect(component).toMatchSnapshot();
+
+    it('shows an ellipsis icon on the dark grey details button in both variants', () => {
+      (['include', 'remove'] as const).forEach(buttonVariant => {
+        const { icons, tree } = setup(buttonVariant);
+        const [, button] = findAllNodes(tree, node => node.type === 'button');
+        const [, svg] = findAllNodes(tree, node => node.type === 'svg');
+
+        expect(byClass('details')(button)).toBe(true);
+        expect(icons[1].props['data-icon']).toBe('ellipsis');
+        expect(byClass('details')(svg)).toBe(true);
+        expect(button).toHaveStyleRule('background-color', colors.palette.neutralDarker, { modifier: '&.details' });
+        expect(svg).toHaveStyleRule('color', colors.palette.neutralDarker, { modifier: '&.details' });
+      });
+    });
+
+    it('draws a white ring inside each button on focus', () => {
+      const { tree } = setup('include');
+      const [button] = findAllNodes(tree, node => node.type === 'button');
+
+      expect(button).toHaveStyleRule('outline', expect.stringContaining(`solid ${colors.palette.white}`), { modifier: ':focus-visible' });
+      expect(button).toHaveStyleRule('outline-offset', expect.stringMatching(/^-/), { modifier: ':focus-visible' });
+    });
+
+    it.each`
+      buttonVariant | called             | notCalled
+      ${'include'}  | ${'onIncludeHandler'} | ${'onRemoveHandler'}
+      ${'remove'}   | ${'onRemoveHandler'}  | ${'onIncludeHandler'}
+    `('pressing the $buttonVariant button calls only $called', ({ buttonVariant, called, notCalled }) => {
+      const { handlers, action } = setup(buttonVariant);
+
+      renderer.act(() => action.props.onClick());
+
+      expect(handlers[called as keyof typeof handlers]).toHaveBeenCalledTimes(1);
+      expect(handlers[notCalled as keyof typeof handlers]).not.toHaveBeenCalled();
+      expect(handlers.onClickDetails).not.toHaveBeenCalled();
+    });
+
+    it('pressing the details button calls only onClickDetails', () => {
+      const { handlers, details } = setup('include');
+
+      renderer.act(() => details.props.onClick());
+
+      expect(handlers.onClickDetails).toHaveBeenCalledTimes(1);
+      expect(handlers.onIncludeHandler).not.toHaveBeenCalled();
+      expect(handlers.onRemoveHandler).not.toHaveBeenCalled();
+    });
   });
 
   describe('accessible names', () => {
@@ -74,16 +120,6 @@ describe('IncludeRemoveQuestion', () => {
 });
 
 describe('IncludeRemoveQuestion focus ring', () => {
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  };
-
   // the ring is white (styles.ts) and sits inside the button, so it is measured against the fill
   it.each`
     variant            | fill
@@ -91,6 +127,7 @@ describe('IncludeRemoveQuestion focus ring', () => {
     ${'remove'}        | ${colors.palette.orange}
     ${'details'}       | ${colors.palette.neutralDarker}
   `('is 3:1 or better against the $variant button fill', ({ fill }: { fill: string }) => {
-    expect(contrast(colors.palette.white, fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.palette.white, fill)).toBeGreaterThanOrEqual(3);
   });
 });
+
