@@ -80,7 +80,7 @@ describe('ExercisePreview', () => {
       expect(marked(json({ showCorrectAnswer: false }))).toEqual({ question: false, answers: [false, false] });
     });
 
-    it('shows each answer\'s feedback, tied to its radio, and the detailed solution when asked', () => {
+    it('shows each answer\'s feedback, tied to its radio, when asked', () => {
       const tree = json({ showAllFeedback: true });
       const feedback = findNode(tree, byClass('question-feedback'));
       const [first, second] = findAllNodes(tree, node => node.type === 'input');
@@ -88,7 +88,6 @@ describe('ExercisePreview', () => {
       expect(textOf(feedback ?? null)).toContain('Feedback');
       expect(first.props['aria-details']).toBe(feedback?.props.id);
       expect(second.props['aria-details']).toBeUndefined();
-      expect(findAllNodes(tree, byClass('detailed-solution'))).not.toHaveLength(0);
     });
 
     it('shows no feedback or solution unless asked', () => {
@@ -98,13 +97,21 @@ describe('ExercisePreview', () => {
       expect(findNode(tree, byClass('detailed-solution'))).toBeUndefined();
     });
 
-    it('cannot be answered, and hides the footer the solution is repeated in', () => {
+    it('keeps the detailed solution out of sight, even with all feedback shown', () => {
       const tree = json({ showAllFeedback: true });
+      const footer = findNode(tree, byClass('step-card-footer')) ?? null;
+      const solutions = (node: Tree) => findAllNodes(node, byClass('detailed-solution'));
+
+      expect(solutions(tree)).toEqual(solutions(footer));
+      expect(card(tree)).toHaveStyleRule('display', 'none', { modifier: '.step-card-footer' });
+    });
+
+    it('cannot be answered', () => {
+      const tree = json();
 
       expect(findAllNodes(tree, node => node.type === 'input').map(input => input.props.disabled))
         .toEqual([true, true]);
       expect(findAllNodes(tree, node => node.type === 'button')).toHaveLength(0);
-      expect(card(tree)).toHaveStyleRule('display', 'none', { modifier: '.step-card-footer' });
     });
 
     it('shows the overlay it is given once the card is hovered', () => {
